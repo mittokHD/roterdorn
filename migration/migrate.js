@@ -2,15 +2,14 @@ import mysql from 'mysql2/promise';
 import slugify from 'slugify';
 import TurndownService from 'turndown';
 
-// Konfiguration anpassen, falls nötig
-const DB_HOST = 'localhost';
-const DB_USER = 'root';
-const DB_PASSWORD = 'root';
-const DB_NAME = 'wp_legacy'; // In Docker-Compose definierte DB
+// ─── Configuration (reads from root .env via process.env) ───
+const DB_HOST = process.env.MYSQL_HOST || 'localhost';
+const DB_USER = process.env.MYSQL_USER || 'root';
+const DB_PASSWORD = process.env.MYSQL_PASSWORD || 'root';
+const DB_NAME = process.env.MYSQL_DATABASE || 'wp_legacy';
 
-const STRAPI_URL = 'http://localhost:1337/api';
-// Erstelle im Strapi Admin Panel einen Full-Access API Token und trage ihn hier ein:
-const STRAPI_TOKEN = 'REMOVED_TOKEN';
+const STRAPI_URL = process.env.STRAPI_MIGRATION_URL || `${process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'}/api`;
+const STRAPI_TOKEN = process.env.STRAPI_WRITE_TOKEN || '';
 
 const turndownService = new TurndownService();
 
