@@ -2,7 +2,7 @@
 // Centralized category/type metadata used across the app.
 // Import from "@/lib/constants" to avoid duplication.
 
-import type { RezensionType } from "./types";
+import type { EditorialSectionSlug, RezensionType } from "./types";
 
 /**
  * Complete metadata for each RezensionType.
@@ -115,27 +115,66 @@ export const CATEGORY_NAV_ITEMS: NavItem[] = CATEGORY_TYPES.map((t) => ({
   })) || [],
 }));
 
-/** Editorial sections from the legacy mini database. */
-export const EDITORIAL_NAV_ITEMS: NavItem[] = [
-  {
-    href: "/neuigkeiten",
+export const EDITORIAL_SECTIONS: Record<
+  EditorialSectionSlug,
+  { label: string; singularLabel: string; icon: string; description: string }
+> = {
+  neuigkeiten: {
     label: "Neuigkeiten",
+    singularLabel: "Neuigkeit",
     icon: "📰",
-    subcategories: [],
+    description: "Meldungen rund um roterdorn.",
   },
-  {
-    href: "/artikel",
+  artikel: {
     label: "Artikel",
+    singularLabel: "Artikel",
     icon: "✍️",
-    subcategories: [],
+    description: "Artikel der Redaktion.",
   },
-  {
-    href: "/interview",
+  interview: {
     label: "Interviews",
+    singularLabel: "Interview",
     icon: "🎙️",
-    subcategories: [],
+    description: "Interviews der Redaktion.",
   },
-];
+};
+
+export const EDITORIAL_NAV_ITEMS: NavItem[] = Object.entries(EDITORIAL_SECTIONS).map(
+  ([slug, { label, icon }]) => ({ href: `/${slug}`, label, icon, subcategories: [] }),
+);
+
+/** URL-Segmente der Begriffsseiten, z. B. /label/[slug]. */
+export const TAXONOMIES = new Set([
+  "buchautor", "buchgenre", "buchkategorie", "buchsprecher", "buchverlag", "darsteller",
+  "filmgenre", "filmkategorie", "filmstudio", "herausgeber", "label", "musiker",
+  "musikgenre", "publisher", "regie", "releasekategorie", "serie", "spielautor",
+  "spielentwickler", "spielgenre", "spielkategorie", "zeichner",
+]);
+
+export const TAXONOMY_LABELS: Record<string, string> = {
+  buchkategorie: "Kategorie",
+  buchautor: "Autor",
+  herausgeber: "Herausgeber",
+  zeichner: "Zeichner",
+  buchsprecher: "Sprecher",
+  buchverlag: "Verlag",
+  buchgenre: "Genre",
+  filmkategorie: "Kategorie",
+  darsteller: "Darsteller",
+  regie: "Regie",
+  filmstudio: "Filmstudio",
+  filmgenre: "Genre",
+  serie: "Serie",
+  spielkategorie: "Kategorie",
+  spielautor: "Autor",
+  publisher: "Verlag / Publisher",
+  spielentwickler: "Entwickler",
+  spielgenre: "Genre",
+  releasekategorie: "Kategorie",
+  musiker: "Musiker",
+  label: "Label",
+  musikgenre: "Genre",
+};
 
 /** Primary header navigation. */
 export const NAV_ITEMS: NavItem[] = [

@@ -245,6 +245,35 @@ Taxonomie für die Kategorisierung von Rezensionen.
 
 ---
 
+### `begriff`
+
+Schlagworte aus dem Altsystem (Label, Musiker, Regie, Buchautor, …). Speist die Seiten `/<taxonomy>/<slug>` und das Musikverzeichnis.
+
+| Feld | Typ | Beschreibung |
+|---|---|---|
+| `key` | String (unique) | `taxonomy/slug`, z. B. `label/alive` |
+| `taxonomy`, `name`, `slug` | String | |
+| `rezensionen` | manyToMany → Rezension | |
+
+### `beitrag`
+
+Neuigkeiten, Artikel und Interviews (mit Draft & Publish): `title`, `slug`, `legacySlug`, `section`, `reviewType`, `editor`, `originalPublishedAt`, `excerpt`, `content`, `legacyKey`, `rezension`. Ist `rezension` gesetzt, liegt der Text nur dort.
+
+### `weiterleitung`
+
+`from` (alter Slug, unique) → `rezension`. Wird in `frontend/proxy.ts` als 308 aufgelöst.
+
+### Ergänzungen an `rezension`
+
+| Feld | Typ | Beschreibung |
+|---|---|---|
+| `extraDetails` | JSON | Frei beschriftete Detailzeilen `[{ label, values: [{ label, href?, slug? }] }]` |
+| `affiliateLinks` | JSON | `[{ label, url, provider? }]` |
+| `originalPublishedAt` | Datetime | Datum aus dem Altsystem, leer bei neuen Beiträgen |
+| `begriffe` | manyToMany → Begriff | |
+
+---
+
 ## Dynamic Zone Komponenten
 
 Die fünf Detail-Komponenten befinden sich in `src/components/details/` und werden in der Dynamic Zone von `Rezension.details` verwendet. Pro Rezension kann maximal eine Detail-Komponente gesetzt werden.

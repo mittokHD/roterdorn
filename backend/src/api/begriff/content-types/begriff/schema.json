@@ -1,0 +1,39 @@
+{
+  "kind": "collectionType",
+  "collectionName": "begriffe",
+  "info": {
+    "singularName": "begriff",
+    "pluralName": "begriffe",
+    "displayName": "Begriff",
+    "description": "Schlagworte (Buchautor, Label, Regie, ...) zu Rezensionen"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "key": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "taxonomy": {
+      "type": "string",
+      "required": true
+    },
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "string",
+      "required": true
+    },
+    "rezensionen": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::rezension.rezension",
+      "mappedBy": "begriffe"
+    }
+  }
+}

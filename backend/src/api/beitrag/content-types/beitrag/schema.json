@@ -1,0 +1,68 @@
+{
+  "kind": "collectionType",
+  "collectionName": "beitraege",
+  "info": {
+    "singularName": "beitrag",
+    "pluralName": "beitraege",
+    "displayName": "Beitrag",
+    "description": "Neuigkeiten, Artikel und Interviews"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "string",
+      "required": true
+    },
+    "legacySlug": {
+      "type": "string"
+    },
+    "section": {
+      "type": "enumeration",
+      "enum": [
+        "neuigkeiten",
+        "artikel",
+        "interview"
+      ],
+      "required": true
+    },
+    "reviewType": {
+      "type": "enumeration",
+      "enum": [
+        "Buch",
+        "Film",
+        "Musik",
+        "Spiel",
+        "Event"
+      ],
+      "required": true
+    },
+    "editor": {
+      "type": "string"
+    },
+    "originalPublishedAt": {
+      "type": "datetime"
+    },
+    "excerpt": {
+      "type": "text"
+    },
+    "content": {
+      "type": "richtext"
+    },
+    "legacyKey": {
+      "type": "string",
+      "unique": true
+    },
+    "rezension": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::rezension.rezension"
+    }
+  }
+}

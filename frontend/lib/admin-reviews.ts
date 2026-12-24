@@ -1,9 +1,8 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { SITE_URL, STRAPI_API_TOKEN, STRAPI_INTERNAL_URL, STRAPI_WRITE_TOKEN } from "@/lib/config";
 import { TYPE_META } from "@/lib/constants";
-import { DETAIL_FIELDS } from "@/lib/admin-review-fields";
-import { LEGACY_REVIEW_DETAILS } from "@/lib/legacy-review-details.generated";
-import type { AdminAffiliateLink, Autor, Genre, Rezension, RezensionType, StrapiMedia, StrapiResponse, StrapiSingleResponse } from "@/lib/types";
+import { DETAIL_FIELDS, toInputValue } from "@/lib/admin-review-fields";
+import type { AffiliateLink, Autor, Genre, Rezension, RezensionType, DetailRow, StrapiMedia, StrapiResponse, StrapiSingleResponse } from "@/lib/types";
 
 const ADMIN_REVIEW_POPULATE = [
   "populate[cover]=true",
@@ -74,7 +73,7 @@ export async function getAdminRezensionen(): Promise<AdminReviewSummary[]> {
       type: item.type,
       updatedAt: item.updatedAt,
       publishedAt,
-      lastEditedAt: resolveLastEditedAt(item, publishedAt),
+      lastEditedAt: item.updatedAt,
       cover: item.cover,
       autor: item.autor,
       genres: item.genres || [],
@@ -107,7 +106,8 @@ export async function saveAdminRezension(formData: FormData, documentId?: string
   const coverId = await uploadCoverIfPresent(formData.get("cover"));
   const crosspostImageId = await uploadCoverIfPresent(formData.get("crosspostImage"));
   const details = buildDetailsPayload(type, formData);
-  const extraDetails = buildExtraDetailRows(type, formData);
+  const existing = documentId ? await getAdminRezension(documentId) : null;
+  const extraDetails = buildExtraDetailRows(type, formData, existing?.extraDetails || []);
   const affiliateLinks = parseAffiliateLinks(getString(formData, "affiliateLinks"));
   const rating = parseOptionalNumber(getString(formData, "rating"));
 
@@ -338,32 +338,43 @@ function buildDetailsPayload(type: RezensionType, formData: FormData) {
   }];
 }
 
-function buildExtraDetailRows(type: RezensionType, formData: FormData) {
-  return DETAIL_FIELDS[type]
-    .map((field) => {
-      const value = getString(formData, field.name);
-      if (!value) return null;
+/**
+ * Zeilen aus dem Formular. Zeilen ohne eigenes Formularfeld (z. B. "Preis" aus dem
+ * Altsystem) und unveränderte Werte samt ihrer Links bleiben erhalten.
+ */
+function buildExtraDetailRows(type: RezensionType, formData: FormData, existing: DetailRow[]) {
+  const fields = DETAIL_FIELDS[type];
+  const fieldLabels = new Set(fields.map((field) => field.label.toLowerCase()));
+  const existingByLabel = new Map(existing.map((row) => [row.label.toLowerCase(), row]));
+  const rows: DetailRow[] = existing.filter((row) => !fieldLabels.has(row.label.toLowerCase()));
 
-      if (field.input === "url") {
-        return {
-          label: field.label,
-          values: [{ label: value, href: value }],
-        };
-      }
+  for (const field of fields) {
+    const value = getString(formData, field.name).replace(/\r\n/g, "\n");
+    const previous = existingByLabel.get(field.label.toLowerCase());
+    const separator = field.input === "textarea" ? "\n" : ", ";
+    // Unverändert (oder im Feld nicht darstellbar und leer gelassen): Original behalten.
+    if (previous && toInputValue(field, previous.values.map((item) => item.label).join(separator)) === value) {
+      rows.push(previous);
+      continue;
+    }
+    if (!value) continue;
 
-      const labels = field.input === "textarea"
-        ? [value]
-        : value.split(",").map((item) => item.trim()).filter(Boolean);
+    if (field.input === "url") {
+      rows.push({ label: field.label, values: [{ label: value, href: value }] });
+      continue;
+    }
 
-      return {
-        label: field.label,
-        values: labels.map((label) => ({ label })),
-      };
-    })
-    .filter(Boolean);
+    const labels = field.input === "textarea"
+      ? [value]
+      : value.split(",").map((item) => item.trim()).filter(Boolean);
+
+    rows.push({ label: field.label, values: labels.map((label) => ({ label })) });
+  }
+
+  return rows;
 }
 
-function parseAffiliateLinks(value: string): AdminAffiliateLink[] {
+function parseAffiliateLinks(value: string): AffiliateLink[] {
   if (!value) return [];
 
   return value
@@ -381,7 +392,7 @@ function parseAffiliateLinks(value: string): AdminAffiliateLink[] {
         provider: url.includes("amazon.") ? "Amazon" : undefined,
       };
     })
-    .filter(Boolean) as AdminAffiliateLink[];
+    .filter(Boolean) as AffiliateLink[];
 }
 
 function validateReviewInput(input: { title: string; type: string; content: string; slug: string }) {
@@ -403,15 +414,6 @@ function revalidateAfterReviewWrite(rezension: Rezension) {
   revalidatePath(`/${meta.slug}/${rezension.slug}`);
   revalidatePath("/suche");
   revalidatePath("/admin/beitraege");
-}
-
-function resolveLastEditedAt(rezension: Rezension, publishedAt: string | null) {
-  const legacyDate = LEGACY_REVIEW_DETAILS[rezension.slug]?.publishedAt;
-  const importedAt = new Date(rezension.updatedAt).getTime();
-  const importCleanupCutoff = new Date("2026-05-14T00:00:00.000Z").getTime();
-
-  if (legacyDate && importedAt < importCleanupCutoff) return legacyDate;
-  return rezension.updatedAt || publishedAt || legacyDate || rezension.createdAt;
 }
 
 function getString(formData: FormData, key: string) {

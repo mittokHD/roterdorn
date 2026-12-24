@@ -53,6 +53,8 @@ backend/build/
 backend/dist/
 backend/.cache/
 backend/.tmp/
+backend/.strapi/
+backend/.strapi-updater.json
 backend/public/uploads/
 
 

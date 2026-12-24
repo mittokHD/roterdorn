@@ -17,6 +17,10 @@ export async function POST(request: Request) {
     // Revalidate all review-related caches
     // @ts-expect-error - Next.js 16.2 typings require a second undocumented 'profile' argument
     revalidateTag("rezensionen");
+    // @ts-expect-error - siehe oben
+    revalidateTag("beitraege");
+    // @ts-expect-error - siehe oben
+    revalidateTag("begriffe");
 
     return NextResponse.json({
       revalidated: true,

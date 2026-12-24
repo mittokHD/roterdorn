@@ -37,14 +37,16 @@ export interface Rezension {
   genres: Genre[];
   kommentare: Kommentar[];
   details: DetailComponent[];
-  extraDetails?: AdminExtraDetailRow[] | null;
-  affiliateLinks?: AdminAffiliateLink[] | null;
+  extraDetails?: DetailRow[] | null;
+  affiliateLinks?: AffiliateLink[] | null;
+  /** Veröffentlichungsdatum aus dem Altsystem; leer bei neuen Beiträgen. */
+  originalPublishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
 }
 
-export interface AdminExtraDetailRow {
+export interface DetailRow {
   label: string;
   values: Array<{
     label: string;
@@ -53,7 +55,7 @@ export interface AdminExtraDetailRow {
   }>;
 }
 
-export interface AdminAffiliateLink {
+export interface AffiliateLink {
   label: string;
   url: string;
   provider?: string;
@@ -90,6 +92,40 @@ export interface Kommentar {
 
 export interface LatestKommentar extends Kommentar {
   rezension?: Pick<Rezension, "id" | "documentId" | "title" | "slug" | "type"> | null;
+}
+
+export type EditorialSectionSlug = "neuigkeiten" | "artikel" | "interview";
+
+export interface Beitrag {
+  id: number;
+  documentId: string;
+  title: string;
+  slug: string;
+  legacySlug: string | null;
+  section: EditorialSectionSlug;
+  reviewType: RezensionType;
+  editor: string | null;
+  originalPublishedAt: string | null;
+  publishedAt: string | null;
+  excerpt: string | null;
+  content: string | null;
+  /** Gesetzt, wenn der Beitrag selbst eine Rezension ist; dann liegt der Text dort. */
+  rezension?: Pick<Rezension, "slug" | "type" | "cover"> | null;
+}
+
+export interface Begriff {
+  id: number;
+  documentId: string;
+  key: string;
+  taxonomy: string;
+  name: string;
+  slug: string;
+  rezensionen?: Array<Pick<Rezension, "slug">>;
+}
+
+export interface Weiterleitung {
+  from: string;
+  rezension: Pick<Rezension, "slug" | "type"> | null;
 }
 
 // ─── Dynamic Zone Components ─────────────────

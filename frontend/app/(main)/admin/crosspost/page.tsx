@@ -3,9 +3,8 @@ import type { Metadata } from "next";
 import CrosspostPanel, { type CrosspostItem } from "@/components/admin/CrosspostPanel";
 import { getCurrentUserForAdmin } from "@/lib/admin-auth";
 import { SITE_URL } from "@/lib/config";
-import { getRezensionen, getStrapiMediaUrl } from "@/lib/strapi";
-import { TYPE_META } from "@/lib/constants";
-import { LEGACY_EDITORIAL_SECTIONS } from "@/lib/legacy-editorial.generated";
+import { getBeitraege, getRezensionen, getStrapiMediaUrl } from "@/lib/strapi";
+import { EDITORIAL_SECTIONS, TYPE_META } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "Crosspost",
@@ -82,21 +81,18 @@ async function getCrosspostItems(): Promise<CrosspostItem[]> {
     // The panel can still show legacy editorial entries below.
   }
 
-  const editorialItems = Object.values(LEGACY_EDITORIAL_SECTIONS)
-    .flatMap((section) => section.entries)
-    .map((entry) => {
-      const typeMeta = TYPE_META[entry.reviewType];
-      const path = entry.isReviewBacked
-        ? `/${typeMeta.slug}/${entry.slug}`
-        : `/${entry.section}/${entry.slug}`;
+  const editorialItems = (await getBeitraege()).map((entry) => {
+    const path = entry.rezension
+      ? `/${TYPE_META[entry.rezension.type].slug}/${entry.rezension.slug}`
+      : `/${entry.section}/${entry.slug}`;
 
-      return {
-        title: entry.title,
-        url: `${SITE_URL}${path}`,
-        excerpt: entry.excerpt,
-        typeLabel: entry.sectionLabel,
-      };
-    });
+    return {
+      title: entry.title,
+      url: `${SITE_URL}${path}`,
+      excerpt: entry.excerpt || "",
+      typeLabel: EDITORIAL_SECTIONS[entry.section].label,
+    };
+  });
 
   return dedupeItems([...reviewItems, ...editorialItems]);
 }

@@ -5,6 +5,10 @@ import type {
   StrapiResponse,
   StrapiSingleResponse,
   RezensionType,
+  Beitrag,
+  Begriff,
+  EditorialSectionSlug,
+  Weiterleitung,
 } from "./types";
 import {
   STRAPI_INTERNAL_URL,
@@ -66,9 +70,10 @@ function buildQuery(params: {
     }
   }
 
-  // Sort
+  // Sort — importierte Beiträge behalten ihr Originaldatum, neue haben keines.
   if (params.sort) {
-    parts.push(`sort=${params.sort}`);
+    const sort = params.sort.replace(/^publishedAt:(asc|desc)$/, "originalPublishedAt:$1,publishedAt:$1");
+    parts.push(`sort=${sort}`);
   }
 
   // Pagination
@@ -303,6 +308,82 @@ export async function getLatestApprovedComments(limit = 5): Promise<LatestKommen
     return data.data || [];
   } catch {
     return [];
+  }
+}
+
+// ─── Beiträge, Begriffe, Weiterleitungen ─────
+
+/** Lädt alle Seiten einer Collection (Strapi liefert höchstens 100 pro Anfrage). */
+async function fetchAllStrapi<T>(path: string, tags: string[]): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const { data, meta } = await fetchStrapi<StrapiResponse<T>>(
+      `${path}&pagination[page]=${page}&pagination[pageSize]=100`,
+      { tags, revalidate: 3600 },
+    );
+    items.push(...data);
+    if (page >= meta.pagination.pageCount) return items;
+  }
+}
+
+const BEITRAG_QUERY = "populate[rezension][populate][cover]=true&sort=originalPublishedAt:desc,publishedAt:desc";
+
+export async function getBeitraege(section?: EditorialSectionSlug): Promise<Beitrag[]> {
+  const filter = section ? `&filters[section][$eq]=${section}` : "";
+  try {
+    return await fetchAllStrapi<Beitrag>(`/beitraege?${BEITRAG_QUERY}${filter}`, ["beitraege"]);
+  } catch {
+    return [];
+  }
+}
+
+export async function getBeitrag(section: EditorialSectionSlug, slug: string): Promise<Beitrag | null> {
+  const value = encodeURIComponent(slug);
+  const { data } = await fetchStrapi<StrapiResponse<Beitrag>>(
+    `/beitraege?${BEITRAG_QUERY}&filters[section][$eq]=${section}` +
+      `&filters[$or][0][slug][$eq]=${value}&filters[$or][1][legacySlug][$eq]=${value}`,
+    { tags: ["beitraege"], revalidate: 3600 },
+  );
+  return data[0] || null;
+}
+
+export async function getBegriff(key: string): Promise<Begriff | null> {
+  const { data } = await fetchStrapi<StrapiResponse<Begriff>>(
+    `/begriffe?filters[key][$eq]=${encodeURIComponent(key)}`,
+    { tags: ["begriffe"], revalidate: 3600 },
+  );
+  return data[0] || null;
+}
+
+/** Begriffe, zu denen mindestens eine veröffentlichte Rezension existiert. */
+export async function getBegriffe(taxonomy?: string): Promise<Begriff[]> {
+  const filter = taxonomy ? `&filters[taxonomy][$eq]=${encodeURIComponent(taxonomy)}` : "";
+  const begriffe = await fetchAllStrapi<Begriff>(
+    `/begriffe?populate[rezensionen][fields][0]=slug&sort=name:asc${filter}`,
+    ["begriffe", "rezensionen"],
+  );
+  return begriffe.filter((begriff) => begriff.rezensionen?.length);
+}
+
+export async function getRezensionenByBegriff(key: string): Promise<Rezension[]> {
+  return fetchAllStrapi<Rezension>(
+    `/rezensionen?populate[cover]=true&populate[autor]=true` +
+      `&filters[begriffe][key][$eq]=${encodeURIComponent(key)}` +
+      `&sort=originalPublishedAt:desc,publishedAt:desc`,
+    ["rezensionen", "begriffe"],
+  );
+}
+
+/** Ziel eines alten URL-Slugs, falls vorhanden. */
+export async function getWeiterleitung(from: string): Promise<Weiterleitung["rezension"]> {
+  try {
+    const { data } = await fetchStrapi<StrapiResponse<Weiterleitung>>(
+      `/weiterleitungen?filters[from][$eq]=${encodeURIComponent(from)}&populate[rezension]=true`,
+      { tags: ["rezensionen"], revalidate: 3600 },
+    );
+    return data[0]?.rezension || null;
+  } catch {
+    return null;
   }
 }
 

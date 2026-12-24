@@ -1,8 +1,7 @@
-import type { AdminAffiliateLink } from "@/lib/types";
-import type { LegacyAffiliateLink } from "@/lib/legacy-editorial.generated";
+import type { AffiliateLink } from "@/lib/types";
 
 interface AffiliateLinksBoxProps {
-  links: Array<LegacyAffiliateLink | AdminAffiliateLink>;
+  links: AffiliateLink[];
 }
 
 export default function AffiliateLinksBox({ links }: AffiliateLinksBoxProps) {

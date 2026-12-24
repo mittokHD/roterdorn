@@ -29,25 +29,17 @@ frontend/
 │   │   │   │   └── [documentId]/bearbeiten/page.tsx
 │   │   │   └── crosspost/page.tsx  # Social-Media-Crosspost-Tool
 │   │   │
-│   │   ├── artikel/            # Redaktionelle Artikel (Legacy-Daten)
+│   │   ├── artikel/            # Redaktionelle Artikel (Content-Type beitrag)
 │   │   │   ├── page.tsx
 │   │   │   └── [slug]/page.tsx
-│   │   ├── neuigkeiten/        # Neuigkeiten (Legacy-Daten)
+│   │   ├── neuigkeiten/        # Neuigkeiten (Content-Type beitrag)
 │   │   │   ├── page.tsx
 │   │   │   └── [slug]/page.tsx
-│   │   ├── interview/          # Interviews (Legacy-Daten)
+│   │   ├── interview/          # Interviews (Content-Type beitrag)
 │   │   │   ├── page.tsx
 │   │   │   └── [slug]/page.tsx
 │   │   │
-│   │   ├── # Taxonomie-Seiten (alle über LegacyTaxonomyPage gerendert)
-│   │   ├── buchautor/[term]/    buchgenre/[term]/   buchkategorie/[term]/
-│   │   ├── buchsprecher/[term]/ buchverlag/[term]/  darsteller/[term]/
-│   │   ├── filmgenre/[term]/    filmkategorie/[term]/ filmstudio/[term]/
-│   │   ├── herausgeber/[term]/  label/[term]/        musiker/[term]/
-│   │   ├── musikgenre/[term]/   publisher/[term]/    regie/[term]/
-│   │   ├── releasekategorie/[term]/ serie/[term]/   spielautor/[term]/
-│   │   ├── spielentwickler/[term]/ spielgenre/[term]/ spielkategorie/[term]/
-│   │   └── zeichner/[term]/
+│   │   ├── # Begriffsseiten (/label/[term], /regie/[term], …) laufen über [type]/[slug]
 │   │
 │   │   ├── suche/page.tsx          # Volltextsuche
 │   │   ├── login/page.tsx          # Anmeldung
@@ -107,13 +99,13 @@ frontend/
 │   │   ├── ReviewEditorForm.tsx
 │   │   ├── CrosspostPanel.tsx
 │   │   └── AdminAccessState.tsx
-│   ├── editorial/              # Legacy-Redaktionsinhalt
-│   │   ├── LegacyEditorialArchive.tsx
-│   │   └── LegacyEditorialDetail.tsx
+│   ├── editorial/              # Redaktionelle Inhalte
+│   │   ├── EditorialArchive.tsx
+│   │   └── EditorialDetail.tsx
 │   ├── music/
 │   │   └── MusicTaxonomyDirectory.tsx  # Musik-Taxonomie-Listen (Label, Musiker, Genre)
 │   ├── taxonomy/
-│   │   └── LegacyTaxonomyPage.tsx      # Generischer Taxonomie-Seiten-Renderer
+│   │   └── TaxonomyPage.tsx      # Generischer Taxonomie-Seiten-Renderer
 │   └── ui/                     # Primitive UI-Elemente
 │       ├── Icons.tsx
 │       ├── RatingBadge.tsx
@@ -144,10 +136,6 @@ frontend/
 │   ├── rateLimit.ts            # In-Memory-Rate-Limiter für API-Routes
 │   ├── utils.ts                # Reine Utility-Funktionen
 │   ├── static-page-content.ts  # Inhalte für statische Seiten (Impressum etc.)
-│   ├── legacy-editorial.generated.ts    # Statische Legacy-Redaktionsdaten
-│   ├── legacy-review-aliases.generated.ts
-│   ├── legacy-review-details.generated.ts
-│   └── music-taxonomies.generated.ts
 │
 ├── __tests__/                  # Vitest Unit-Tests
 │   ├── schemas.test.ts
@@ -489,13 +477,20 @@ Der Admin-Bereich unter `app/(main)/admin/` ermöglicht angemeldeten Administrat
 
 Zugangsprüfung erfolgt serverseitig über `lib/admin-auth.ts` (`getCurrentUserForAdmin`). Der `isAdmin`-Flag wird anhand der E-Mail-Adresse (Umgebungsvariable `ADMIN_CROSSPOST_EMAILS`) oder der Strapi-Rolle geprüft.
 
-### Legacy-Redaktionsinhalte
+### Datenquelle
 
-Neuigkeiten, Artikel und Interviews stammen aus einem statisch generierten Datensatz (`lib/legacy-editorial.generated.ts`). Die Komponenten `LegacyEditorialArchive` und `LegacyEditorialDetail` rendern diese Daten ohne Strapi-API-Aufruf.
+Sämtliche Inhalte liegen in Strapi; das Frontend enthält keine Inhaltsdaten (Ausnahme: Impressum, Datenschutz und Über uns in `lib/static-page-content.ts`).
 
-### Taxonomie-Seiten
+| Inhalt | Content-Type | Zugriff über `lib/strapi.ts` |
+|---|---|---|
+| Rezensionen inkl. Detailzeilen und Affiliate-Links | `rezension` | `getRezensionBySlug` u. a. |
+| Neuigkeiten, Artikel, Interviews | `beitrag` | `getBeitraege`, `getBeitrag` |
+| Label, Regie, Buchautor, … | `begriff` | `getBegriff`, `getBegriffe`, `getRezensionenByBegriff` |
+| Alte URL-Slugs (308 in `proxy.ts`) | `weiterleitung` | `getWeiterleitung` |
 
-Die Taxonomie-Seiten (z. B. `/buchautor/[term]`, `/filmgenre/[term]`) werden über `LegacyTaxonomyPage` gerendert und listen Rezensionen aus den Legacy-Daten (`lib/music-taxonomies.generated.ts`, etc.) nach dem jeweiligen Term gefiltert.
+### Begriffsseiten
+
+URLs wie `/buchautor/[term]` oder `/filmgenre/[term]` bedient `[type]/[slug]/page.tsx`: Steht das erste Segment in `TAXONOMIES` (`lib/constants.ts`), rendert sie `TaxonomyPage`.
 
 ---
 

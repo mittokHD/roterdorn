@@ -1,11 +1,11 @@
-import LegacyEditorialArchive, {
-  generateLegacyEditorialArchiveMetadata,
-} from "@/components/editorial/LegacyEditorialArchive";
+import EditorialArchive, {
+  generateEditorialArchiveMetadata,
+} from "@/components/editorial/EditorialArchive";
 
 const SECTION = "neuigkeiten";
 
-export const metadata = generateLegacyEditorialArchiveMetadata(SECTION);
+export const metadata = generateEditorialArchiveMetadata(SECTION);
 
 export default function NeuigkeitenPage() {
-  return <LegacyEditorialArchive section={SECTION} />;
+  return <EditorialArchive section={SECTION} />;
 }

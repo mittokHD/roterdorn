@@ -90,7 +90,21 @@ Nach dem ersten Start im Admin Panel:
    - Header: `x-webhook-secret: <REVALIDATION_SECRET aus .env>`
    - Events: `entry.publish`, `entry.unpublish`
 
-### 5. Projekt beenden
+### 5. Legacy-Daten importieren (einmalig)
+
+Voraussetzung: `STRAPI_WRITE_TOKEN` ist in `.env` eingetragen. Die Skripte laufen auf dem Host (Node 20+) und lesen `dorn_db.sql` über den Dienst `mysql-legacy`.
+
+```bash
+docker compose up -d mysql-legacy
+cd migration
+npm ci
+npm start               # Rezensionen anlegen
+npm run import:legacy   # Details, Redakteure, Begriffe, Weiterleitungen, Beiträge
+```
+
+`import:legacy` kann wiederholt werden: vorhandene Werte werden nicht überschrieben. Aktualisierte Rezensionen werden dabei neu veröffentlicht, also vorher offene Entwurfsänderungen klären.
+
+### 6. Projekt beenden
 
 ```bash
 docker compose down          # Container stoppen (Daten bleiben erhalten)
@@ -156,7 +170,10 @@ roterdorn/
 │   │   │   ├── kommentar/              Content-Type: Kommentar
 │   │   │   │   └── content-types/kommentar/lifecycles.ts  E-Mail bei Freischaltung
 │   │   │   ├── autor/                  Content-Type: Autor
-│   │   │   └── genre/                  Content-Type: Genre
+│   │   │   ├── genre/                  Content-Type: Genre
+│   │   │   ├── begriff/                Content-Type: Begriff (Label, Regie, Buchautor, …)
+│   │   │   ├── beitrag/                Content-Type: Neuigkeiten, Artikel, Interviews
+│   │   │   └── weiterleitung/          Content-Type: alte URL-Slugs
 │   │   └── components/details/         Dynamic Zone Schemas (Buch, Film, Spiel, Musik, Event)
 │   ├── ARCHITECTURE.md                 Backend-Dokumentation
 │   └── Dockerfile.dev
@@ -205,7 +222,7 @@ roterdorn/
 │   ├── ARCHITECTURE.md                 Frontend-Dokumentation
 │   └── Dockerfile.dev
 │
-└── migration/                          Legacy-Datenmigrations-Tooling (einmalig)
+└── migration/                          Import aus der Legacy-Datenbank (einmalig)
 ```
 
 ---

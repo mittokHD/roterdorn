@@ -1,7 +1,6 @@
 import mysql from 'mysql2/promise';
 import TurndownService from 'turndown';
 import path from 'path';
-import fs from 'fs';
 import { fileURLToPath } from 'url';
 
 // --- Pfad-Konfiguration ---
@@ -11,11 +10,7 @@ const __dirname = path.dirname(__filename);
 // .env aus dem Root-Verzeichnis laden
 process.loadEnvFile(path.join(__dirname, '../.env'));
 
-// Sicherer Import der migration.config.json
-const configPath = path.join(__dirname, '../migration.config.json');
-const migrationConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-
-const GENERATE_IMAGES = migrationConfig.generateImages === true;
+const GENERATE_IMAGES = process.env.MIGRATION_GENERATE_IMAGES === 'true';
 
 // --- Umgebungsvariablen ---
 const {

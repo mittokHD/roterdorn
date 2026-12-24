@@ -3,7 +3,6 @@ import Link from "next/link";
 import type { Rezension } from "@/lib/types";
 import { TYPE_META } from "@/lib/constants";
 import { getStrapiMediaUrl } from "@/lib/strapi";
-import { LEGACY_REVIEW_DETAILS } from "@/lib/legacy-review-details.generated";
 import RatingBadge from "@/components/ui/RatingBadge";
 import TypeBadge from "@/components/ui/TypeBadge";
 
@@ -106,9 +105,8 @@ function getCardTags(rezension: Rezension): CardTag[] {
     }));
   }
 
-  const legacyDetails = LEGACY_REVIEW_DETAILS[rezension.slug];
   const tags = MUSIC_DETAIL_TAG_ORDER.flatMap((detailLabel) => {
-    const row = legacyDetails?.rows.find((detailRow) => detailRow.label === detailLabel);
+    const row = rezension.extraDetails?.find((detailRow) => detailRow.label === detailLabel);
     return (row?.values || []).map((value) => ({
       label: value.label,
       title: `${detailLabel}: ${value.label}`,
