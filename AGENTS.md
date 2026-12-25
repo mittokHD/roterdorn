@@ -9,7 +9,8 @@ roterdorn.de, a review platform: `frontend/` (Next.js 16), `backend/` (Strapi 5,
 ## Language
 
 - English: documentation, code comments, log messages, test names, commit messages, pull requests and reviews.
-- German: everything website visitors and editors see, and CMS content.
+- German: CMS content, legal texts and the admin area.
+- German and English: the website user interface. Put every visible text into `frontend/lib/i18n/`, German first.
 - German domain names (`rezension`, `kommentar`, routes such as `/buch`) stay: they are part of the schema, the API and public URLs.
 
 ## Knowledge

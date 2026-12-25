@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 import { STRAPI_INTERNAL_URL } from "@/lib/config";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { getDictionary, localeFromRequest } from "@/lib/i18n";
 import { parseComment } from "@/lib/schemas";
 import { getStrapiWriteHeaders } from "@/lib/strapi";
 
 export async function POST(request: Request) {
+  const locale = localeFromRequest(request);
+  const messages = getDictionary(locale).api;
+
   try {
     // ── Rate limiting ────────────────────────────────────────────────────
     const ip = getClientIp(await headers());
@@ -13,7 +17,7 @@ export async function POST(request: Request) {
     const { allowed, retryAfter } = checkRateLimit(`comment:${ip}`);
     if (!allowed) {
       return NextResponse.json(
-        { error: `Zu viele Anfragen. Bitte warte ${retryAfter} Sekunden.` },
+        { error: messages.tooManyRequests(retryAfter) },
         { status: 429, headers: { "Retry-After": String(retryAfter) } }
       );
     }
@@ -24,7 +28,7 @@ export async function POST(request: Request) {
 
     if (!token) {
       return NextResponse.json(
-        { error: "Du musst angemeldet sein, um einen Kommentar zu schreiben." },
+        { error: messages.commentLoginRequired },
         { status: 401 }
       );
     }
@@ -35,7 +39,7 @@ export async function POST(request: Request) {
 
     if (!userRes.ok) {
       return NextResponse.json(
-        { error: "Ungültige Sitzung. Bitte erneut anmelden." },
+        { error: messages.invalidSession },
         { status: 401 }
       );
     }
@@ -44,7 +48,7 @@ export async function POST(request: Request) {
 
     // ── Input validation ─────────────────────────────────────────────────
     const body = await request.json().catch(() => null);
-    const parsed = parseComment(body);
+    const parsed = parseComment(body, locale);
 
     if (!parsed.success) {
       return NextResponse.json(
@@ -79,7 +83,7 @@ export async function POST(request: Request) {
       const errorData = await strapiRes.json().catch(() => ({}));
       console.error("Strapi comment creation error:", errorData);
       return NextResponse.json(
-        { error: "Kommentar konnte nicht erstellt werden." },
+        { error: messages.commentFailed },
         { status: 500 }
       );
     }
@@ -89,7 +93,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Comment proxy error:", error);
     return NextResponse.json(
-      { error: "Interner Serverfehler." },
+      { error: messages.internal },
       { status: 500 }
     );
   }

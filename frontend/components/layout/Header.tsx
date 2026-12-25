@@ -1,10 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { NAV_ITEMS } from "@/lib/constants";
+import { getNavItems } from "@/lib/i18n/nav";
+import { localizeHref, stripLocale } from "@/lib/i18n";
+import LanguageSwitcher from "@/components/i18n/LanguageSwitcher";
+import { useDictionary, useLocale } from "@/components/i18n/LocaleProvider";
 import { SearchIcon, MenuIcon, CloseIcon } from "@/components/ui/Icons";
 import { useAuth } from "@/contexts/AuthContext";
 import NavLink from "./NavLink";
@@ -24,7 +27,9 @@ import MobileMenu from "./MobileMenu";
  * - MobileMenu: full mobile drawer with nav + auth
  */
 export default function Header() {
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
+  const locale = useLocale();
+  const d = useDictionary();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { user, isLoading, logout } = useAuth();
@@ -71,7 +76,7 @@ export default function Header() {
 
   const handleLogout = async () => {
     await logout();
-    router.push("/");
+    router.push(localizeHref("/", locale));
     router.refresh();
   };
 
@@ -103,7 +108,7 @@ export default function Header() {
 
           {/* Desktop Navigation */}
           <nav className="col-start-2 hidden min-w-0 justify-center gap-1 2xl:flex" id="desktop-nav">
-            {NAV_ITEMS.map((item) => (
+            {getNavItems(locale).map((item) => (
               <NavLink
                 key={item.href}
                 href={item.href}
@@ -124,15 +129,17 @@ export default function Header() {
               id="header-search"
             >
               <SearchIcon />
-              <span className="hidden sm:inline">Suche</span>
+              <span className="hidden sm:inline">{d.common.search}</span>
             </Link>
+
+            <LanguageSwitcher />
 
             <HeaderAuth user={user} isLoading={isLoading} onLogout={handleLogout} />
 
             <button
               className="2xl:hidden rounded-lg p-2 transition-colors text-text-secondary bg-surface-tertiary"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label={mobileMenuOpen ? "Menü schließen" : "Menü öffnen"}
+              aria-label={mobileMenuOpen ? d.header.closeMenu : d.header.openMenu}
               aria-expanded={mobileMenuOpen}
               id="mobile-menu-toggle"
             >

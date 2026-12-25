@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import type {
   DetailComponent,
   BookDetails,
@@ -11,6 +11,7 @@ import type {
   DetailRow as DetailRowData,
 } from "@/lib/types";
 import { TYPE_META } from "@/lib/constants";
+import { getDictionary, type Dictionary, type Locale } from "@/lib/i18n";
 
 interface DetailSectionProps {
   details: DetailComponent[];
@@ -19,82 +20,83 @@ interface DetailSectionProps {
   rows?: DetailRowData[];
   coverUrl?: string;
   coverAlt?: string;
+  locale: Locale;
 }
 
 // Lookup map instead of switch statement.
 // Adding a new detail type = add one entry here, nothing else changes.
-const DETAIL_RENDERERS: Record<string, (d: DetailComponent) => React.ReactNode> = {
-  "details.book-details": (d) => {
+const DETAIL_RENDERERS: Record<string, (d: DetailComponent, t: Dictionary) => React.ReactNode> = {
+  "details.book-details": (d, t) => {
     const { id, isbn, pages, publisher, publishedDate } = d as BookDetails;
     if (![isbn, pages, publisher, publishedDate].some(Boolean)) return null;
 
     return (
-      <DetailCard key={id} title="Buchdetails" icon="📖">
+      <DetailCard key={id} title={t.details.title("Buch")} icon="📖">
         <DetailRow label="ISBN" value={isbn} />
-        <DetailRow label="Seiten" value={pages?.toString()} />
-        <DetailRow label="Verlag" value={publisher} />
+        <DetailRow label={t.details.pages} value={pages?.toString()} />
+        <DetailRow label={t.details.publisherHouse} value={publisher} />
         <DetailRow
-          label="Erschienen"
-          value={publishedDate ? new Date(publishedDate).toLocaleDateString("de-DE") : null}
+          label={t.details.published}
+          value={publishedDate ? new Date(publishedDate).toLocaleDateString(t.dateLocale) : null}
         />
       </DetailCard>
     );
   },
 
-  "details.movie-details": (d) => {
+  "details.movie-details": (d, t) => {
     const { id, fsk, duration, director, releaseYear } = d as MovieDetails;
     if (![fsk, duration, director, releaseYear].some(Boolean)) return null;
 
     return (
-      <DetailCard key={id} title="Filmdetails" icon="🎬">
-        <DetailRow label="FSK" value={fsk ? `FSK ${fsk}` : null} />
-        <DetailRow label="Dauer" value={duration ? `${duration} Min.` : null} />
-        <DetailRow label="Regie" value={director} />
-        <DetailRow label="Jahr" value={releaseYear?.toString()} />
+      <DetailCard key={id} title={t.details.title("Film")} icon="🎬">
+        <DetailRow label={t.details.ageRating} value={fsk ? `FSK ${fsk}` : null} />
+        <DetailRow label={t.details.duration} value={duration ? t.details.minutes(duration) : null} />
+        <DetailRow label={t.details.director} value={director} />
+        <DetailRow label={t.details.year} value={releaseYear?.toString()} />
       </DetailCard>
     );
   },
 
-  "details.game-details": (d) => {
+  "details.game-details": (d, t) => {
     const { id, platform, developer, publisher, releaseYear } = d as GameDetails;
     if (![platform, developer, publisher, releaseYear].some(Boolean)) return null;
 
     return (
-      <DetailCard key={id} title="Spieldetails" icon="🎮">
-        <DetailRow label="Plattform" value={platform} />
-        <DetailRow label="Entwickler" value={developer} />
-        <DetailRow label="Publisher" value={publisher} />
-        <DetailRow label="Jahr" value={releaseYear?.toString()} />
+      <DetailCard key={id} title={t.details.title("Spiel")} icon="🎮">
+        <DetailRow label={t.details.platform} value={platform} />
+        <DetailRow label={t.details.developer} value={developer} />
+        <DetailRow label={t.details.publisher} value={publisher} />
+        <DetailRow label={t.details.year} value={releaseYear?.toString()} />
       </DetailCard>
     );
   },
 
-  "details.music-details": (d) => {
+  "details.music-details": (d, t) => {
     const { id, artist, label, tracks, releaseYear } = d as MusicDetails;
     if (![artist, label, tracks, releaseYear].some(Boolean)) return null;
 
     return (
-      <DetailCard key={id} title="Musikdetails" icon="🎵">
-        <DetailRow label="Künstler" value={artist} />
+      <DetailCard key={id} title={t.details.title("Musik")} icon="🎵">
+        <DetailRow label={t.details.artist} value={artist} />
         <DetailRow label="Label" value={label} />
         <DetailRow label="Tracks" value={tracks?.toString()} />
-        <DetailRow label="Jahr" value={releaseYear?.toString()} />
+        <DetailRow label={t.details.year} value={releaseYear?.toString()} />
       </DetailCard>
     );
   },
 
-  "details.event-details": (d) => {
+  "details.event-details": (d, t) => {
     const { id, location, eventDate, organizer } = d as EventDetails;
     if (![location, eventDate, organizer].some(Boolean)) return null;
 
     return (
-      <DetailCard key={id} title="Eventdetails" icon="🎪">
-        <DetailRow label="Ort" value={location} />
+      <DetailCard key={id} title={t.details.title("Event")} icon="🎪">
+        <DetailRow label={t.details.location} value={location} />
         <DetailRow
-          label="Datum"
+          label={t.details.date}
           value={
             eventDate
-              ? new Date(eventDate).toLocaleDateString("de-DE", {
+              ? new Date(eventDate).toLocaleDateString(t.dateLocale, {
                   day: "numeric",
                   month: "long",
                   year: "numeric",
@@ -102,7 +104,7 @@ const DETAIL_RENDERERS: Record<string, (d: DetailComponent) => React.ReactNode> 
               : null
           }
         />
-        <DetailRow label="Veranstalter" value={organizer} />
+        <DetailRow label={t.details.organizer} value={organizer} />
       </DetailCard>
     );
   },
@@ -114,7 +116,9 @@ export default function DetailSection({
   rows = [],
   coverUrl,
   coverAlt,
+  locale,
 }: DetailSectionProps) {
+  const t = getDictionary(locale);
   const filledRows = rows.filter((row) => row.values?.length);
 
   if (filledRows.length) {
@@ -124,6 +128,7 @@ export default function DetailSection({
         rows={filledRows}
         coverUrl={coverUrl}
         coverAlt={coverAlt}
+        title={t.details.title(type)}
       />
     );
   }
@@ -133,7 +138,7 @@ export default function DetailSection({
   const renderedDetails = details
     .map((detail) => {
       const renderer = DETAIL_RENDERERS[detail.__component];
-      return renderer ? renderer(detail) : null;
+      return renderer ? renderer(detail, t) : null;
     })
     .filter(Boolean);
 
@@ -151,7 +156,9 @@ function RowDetailCard({
   rows,
   coverUrl,
   coverAlt,
+  title,
 }: {
+  title: string;
   type: RezensionType;
   rows: DetailRowData[];
   coverUrl?: string;
@@ -163,7 +170,7 @@ function RowDetailCard({
     <div className="rounded-xl border border-border-subtle bg-surface-tertiary p-5">
       <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-text-secondary">
         <span>{meta.icon}</span>
-        {meta.label}details
+        {title}
       </h3>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_180px]">
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">

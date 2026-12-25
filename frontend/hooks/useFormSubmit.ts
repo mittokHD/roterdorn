@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useDictionary } from "@/components/i18n/LocaleProvider";
 
 type Status = "idle" | "loading" | "success" | "error";
 
@@ -30,6 +31,7 @@ export interface UseFormSubmitReturn<T> {
 export function useFormSubmit<T>(
   action: (data: T) => Promise<void>
 ): UseFormSubmitReturn<T> {
+  const { unexpectedError } = useDictionary().common;
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -51,10 +53,10 @@ export function useFormSubmit<T>(
       setError(
         err instanceof Error
           ? err.message
-          : "Ein unerwarteter Fehler ist aufgetreten."
+          : unexpectedError
       );
     }
-  }, []);
+  }, [unexpectedError]);
 
   const reset = useCallback(() => {
     setStatus("idle");

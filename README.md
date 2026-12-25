@@ -4,6 +4,8 @@ Monorepo for the media review platform **roterdorn.de** — books, movies, music
 
 **Stack:** Next.js 16 · Strapi v5 · PostgreSQL 16 · TypeScript · Docker
 
+The website interface is available in German (default) and English (`/en`); reviews and legal texts are German.
+
 ---
 
 ## Table of Contents

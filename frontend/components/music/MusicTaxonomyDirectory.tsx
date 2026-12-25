@@ -1,5 +1,6 @@
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { getBegriffe } from "@/lib/strapi";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 type MusicTaxonomySlug = "label" | "musikgenre" | "musiker";
 
@@ -8,12 +9,6 @@ interface MusicTaxonomyTerm {
   slug: string;
   count: number;
 }
-
-const TITLES: Record<MusicTaxonomySlug, string> = {
-  label: "Labels",
-  musikgenre: "Musikgenres",
-  musiker: "Musiker",
-};
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const FILTER_KEYS = ["#", ...ALPHABET];
@@ -67,14 +62,17 @@ const termHref = (taxonomy: MusicTaxonomySlug, term: MusicTaxonomyTerm) =>
 interface MusicTaxonomyDirectoryProps {
   taxonomy: MusicTaxonomySlug;
   currentLetter?: string;
+  locale: Locale;
 }
 
 export default async function MusicTaxonomyDirectory({
   taxonomy,
   currentLetter,
+  locale,
 }: MusicTaxonomyDirectoryProps) {
+  const d = getDictionary(locale);
   const selectedLetter = normalizeLetter(currentLetter);
-  const title = TITLES[taxonomy];
+  const title = d.music.titles[taxonomy];
   const terms = (await getBegriffe(taxonomy).catch(() => [])).map((begriff) => ({
     name: begriff.name,
     slug: begriff.slug,
@@ -90,11 +88,11 @@ export default async function MusicTaxonomyDirectory({
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-text-muted">
         <Link href="/" className="transition-colors hover:text-text-accent">
-          Startseite
+          {d.common.home}
         </Link>
         <span>›</span>
         <Link href="/musik" className="transition-colors hover:text-text-accent">
-          Musik
+          {d.types.Musik.label}
         </Link>
         <span>›</span>
         <span className="text-text-primary">{title}</span>
@@ -105,7 +103,7 @@ export default async function MusicTaxonomyDirectory({
           {title}
         </h1>
         <p className="mt-1 text-sm text-text-muted">
-          {terms.length} Einträge
+          {d.music.entries(terms.length)}
         </p>
       </div>
 
@@ -119,7 +117,7 @@ export default async function MusicTaxonomyDirectory({
                 : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary"
             }`}
           >
-            Alle
+            {d.common.all}
           </Link>
           {FILTER_KEYS.map((letter) => (
             <Link
@@ -164,7 +162,7 @@ export default async function MusicTaxonomyDirectory({
         </div>
       ) : (
         <div className="rounded-lg border border-border-subtle bg-surface-secondary p-8 text-sm text-text-muted">
-          Keine Einträge für diesen Buchstaben.
+          {d.music.noEntries}
         </div>
       )}
     </div>

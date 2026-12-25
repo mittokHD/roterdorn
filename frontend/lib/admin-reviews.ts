@@ -1,6 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { SITE_URL, STRAPI_API_TOKEN, STRAPI_INTERNAL_URL, STRAPI_WRITE_TOKEN } from "@/lib/config";
 import { TYPE_META } from "@/lib/constants";
+import { LOCALES } from "@/lib/i18n/config";
 import { DETAIL_FIELDS, toInputValue } from "@/lib/admin-review-fields";
 import { createExcerpt } from "@/lib/utils";
 import type { AffiliateLink, Autor, Genre, Rezension, RezensionType, DetailRow, StrapiMedia, StrapiResponse, StrapiSingleResponse } from "@/lib/types";
@@ -407,11 +408,14 @@ function revalidateAfterReviewWrite(rezension: Rezension) {
 
   revalidateTag("rezensionen", "max");
   revalidateTag("genres", "max");
-  revalidatePath("/");
-  revalidatePath(`/${meta.slug}`);
-  revalidatePath(`/${meta.slug}/${rezension.slug}`);
-  revalidatePath("/suche");
-  revalidatePath("/admin/beitraege");
+  // The proxy rewrites URLs to app/[lang]: revalidatePath needs the destination paths.
+  for (const locale of LOCALES) {
+    revalidatePath(`/${locale}`);
+    revalidatePath(`/${locale}/${meta.slug}`);
+    revalidatePath(`/${locale}/${meta.slug}/${rezension.slug}`);
+    revalidatePath(`/${locale}/suche`);
+  }
+  revalidatePath("/de/admin/beitraege");
 }
 
 function getString(formData: FormData, key: string) {

@@ -1,38 +1,51 @@
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { TAXONOMY_LABELS, TYPE_META } from "@/lib/constants";
+import { TYPE_META } from "@/lib/constants";
 import { getBegriff, getRezensionenByBegriff, getStrapiMediaUrl } from "@/lib/strapi";
 import type { Begriff, Rezension } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
-import { SITE_URL } from "@/lib/config";
+import { getDictionary, type Locale } from "@/lib/i18n";
+import { localizedAlternates } from "@/lib/i18n/metadata";
 
-export async function generateTaxonomyMetadata(taxonomy: string, term: string): Promise<Metadata> {
+export async function generateTaxonomyMetadata(
+  taxonomy: string,
+  term: string,
+  locale: Locale,
+): Promise<Metadata> {
+  const d = getDictionary(locale);
   const begriff = await getBegriff(`${taxonomy}/${term}`);
   if (!begriff) return {};
 
   return {
-    title: `${begriff.name} — ${TAXONOMY_LABELS[taxonomy]}`,
-    description: `Rezensionen zu ${begriff.name} auf roterdorn.`,
-    alternates: {
-      canonical: `${SITE_URL}/${begriff.key}`,
-    },
+    title: `${begriff.name} — ${d.taxonomyLabels[taxonomy]}`,
+    description: d.taxonomy.metaDescription(begriff.name),
+    alternates: localizedAlternates(`/${begriff.key}`, locale),
   };
 }
 
-export default async function TaxonomyPage({ taxonomy, term }: { taxonomy: string; term: string }) {
+export default async function TaxonomyPage({
+  taxonomy,
+  term,
+  locale,
+}: {
+  taxonomy: string;
+  term: string;
+  locale: Locale;
+}) {
+  const d = getDictionary(locale);
   const begriff = await getBegriff(`${taxonomy}/${term}`);
   if (!begriff) notFound();
 
   const reviews = await getRezensionenByBegriff(begriff.key);
-  const taxonomyLabel = TAXONOMY_LABELS[taxonomy];
+  const taxonomyLabel = d.taxonomyLabels[taxonomy];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-text-muted">
         <Link href="/" className="transition-colors hover:text-text-accent">
-          Startseite
+          {d.common.home}
         </Link>
         <span>›</span>
         <span>{taxonomyLabel}</span>
@@ -48,22 +61,34 @@ export default async function TaxonomyPage({ taxonomy, term }: { taxonomy: strin
           {begriff.name}
         </h1>
         <p className="mt-4 text-base text-text-secondary">
-          {reviews.length === 1
-            ? "1 rezensiertes Werk"
-            : `${reviews.length} rezensierte Werke`}
+          {d.taxonomy.count(reviews.length)}
         </p>
       </header>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {reviews.map((rezension) => (
-          <ReviewListItem key={rezension.documentId} begriff={begriff} rezension={rezension} />
+          <ReviewListItem
+            key={rezension.documentId}
+            begriff={begriff}
+            rezension={rezension}
+            locale={locale}
+          />
         ))}
       </div>
     </div>
   );
 }
 
-function ReviewListItem({ begriff, rezension }: { begriff: Begriff; rezension: Rezension }) {
+function ReviewListItem({
+  begriff,
+  rezension,
+  locale,
+}: {
+  begriff: Begriff;
+  rezension: Rezension;
+  locale: Locale;
+}) {
+  const d = getDictionary(locale);
   const meta = TYPE_META[rezension.type];
   const coverUrl = rezension.cover
     ? getStrapiMediaUrl(rezension.cover.formats?.small?.url || rezension.cover.url)
@@ -96,14 +121,14 @@ function ReviewListItem({ begriff, rezension }: { begriff: Begriff; rezension: R
       <div className="p-5">
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
           <span>{meta.icon}</span>
-          <span>{meta.label}</span>
+          <span>{d.types[rezension.type].label}</span>
         </div>
         <h2 className="text-lg font-bold leading-snug text-text-primary transition-colors group-hover:text-text-accent">
           {rezension.title}
         </h2>
         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-muted">
-          {publishedAt && <span>{formatDate(publishedAt)}</span>}
-          {rezension.autor && <span>Redakteur: {rezension.autor.name}</span>}
+          {publishedAt && <span>{formatDate(publishedAt, undefined, locale)}</span>}
+          {rezension.autor && <span>{d.common.editor}: {rezension.autor.name}</span>}
         </div>
         {excerpt && (
           <p className="mt-4 line-clamp-3 text-sm leading-6 text-text-secondary">
