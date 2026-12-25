@@ -1,7 +1,7 @@
 ---
 type: Playbook
-title: "Tests und CI"
-description: "Was die Pipeline prüft und wie man die Tests lokal ausführt"
+title: "Tests and CI"
+description: "What the pipeline checks and how to run the tests locally"
 resource: "../../.github/workflows/ci.yml"
 tags: [tests, ci]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
@@ -9,18 +9,18 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 
 # Pipeline
 
-| Job | Prüft | Wann |
+| Job | Checks | When |
 |---|---|---|
-| Doku (OKF-Bundle) | Frontmatter, Links, Indizes in `docs/` | jeder Push |
-| Frontend | Lint, Typen, Unit-Tests, Build | jeder Push |
-| Backend | Typen | jeder Push |
-| E2E | Strapi, Migration mit Testdaten, Browser-Tests auf Desktop und Mobil | jeder Push |
-| [Release](release.md) | erzeugt Tag und GitHub-Release | Push auf `main`, wenn alles grün ist |
-| Conventional Commits (`commits.yml`) | PR-Titel und Commits | Pull Requests |
+| Docs (OKF bundle) | Frontmatter, links, indexes in `docs/` | every push |
+| Frontend | Lint, types, unit tests, build | every push |
+| Backend | Types | every push |
+| E2E | Strapi, migration with test data, browser tests on desktop and mobile | every push |
+| [Release](release.md) | creates tag and GitHub release | push to `main` when everything is green |
+| Conventional Commits (`commits.yml`) | PR title and commits | pull requests |
 
-Schlägt ein Browser-Test fehl, hängen Bericht und Strapi-Log als Artefakt `e2e-bericht` am Lauf.
+If a browser test fails, the report and the Strapi log are attached to the run as the artifact `e2e-report`.
 
-# Lokal
+# Locally
 
 ```bash
 cd frontend && npm ci && npm run lint && npm run typecheck && npm run test:run
@@ -34,7 +34,7 @@ cd backend && npm ci && npm run typecheck
 node .github/scripts/docs-check.mjs
 ```
 
-E2E-Tests brauchen das laufende Projekt mit mindestens einer Buch-Rezension und ein Testkonto. Sie legen Testkommentare an, also nicht gegen die Produktion ausführen.
+E2E tests need the running project with at least one book review and a test account. They create test comments, so do not run them against production.
 
 ```bash
 cd frontend && npx playwright install chromium && E2E_USER_EMAIL=... E2E_USER_PASSWORD=... npm run test:e2e

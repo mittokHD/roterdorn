@@ -82,8 +82,8 @@ export const DETAIL_FIELDS: Record<RezensionType, AdminDetailField[]> = {
 };
 
 /**
- * Wandelt einen gespeicherten Zeilenwert in das Format des Formularfelds um
- * (Altdaten: "17.02.2016", "FSK 12"). Liefert "", wenn das Feld ihn nicht darstellen kann.
+ * Converts a stored row value into the format of the form field
+ * (legacy data: "17.02.2016", "FSK 12"). Returns "" if the field cannot represent it.
  */
 export function toInputValue(field: AdminDetailField, stored: string): string {
   const value = stored.replace(/\r\n/g, "\n").trim();

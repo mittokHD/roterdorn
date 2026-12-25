@@ -1,22 +1,22 @@
 ---
 type: Strapi Content Type
-title: "Begriff"
-description: "Schlagwort wie Regie, Verlag oder Musiker mit eigener Seite"
+title: "Term (begriff)"
+description: "Keyword such as director, publisher or musician with its own page"
 resource: "../../backend/src/api/begriff/content-types/begriff/schema.json"
-tags: [datenmodell]
+tags: [data-model]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
 # Schema
 
-| Feld | Typ | Bedeutung |
+| Field | Type | Meaning |
 |---|---|---|
-| `key` | string, Pflicht, eindeutig | `<taxonomie>/<slug>` |
-| `taxonomy` | string, Pflicht | z. B. `regie`, `label` |
-| `name` | string, Pflicht | Anzeigename |
-| `slug` | string, Pflicht | Teil der Adresse |
-| `rezensionen` | n:m zu [Rezension](rezension.md) | |
+| `key` | string, required, unique | `<taxonomy>/<slug>` |
+| `taxonomy` | string, required | e.g. `regie`, `label` |
+| `name` | string, required | Display name |
+| `slug` | string, required | Part of the address |
+| `rezensionen` | n:m to [Review](rezension.md) | |
 
-# Verhalten
+# Behavior
 
-Jeder Begriff hat eine Seite unter `/<taxonomie>/<slug>`. Verzeichnisse listen nur Begriffe mit mindestens einer veröffentlichten Rezension.
+Every term has a page at `/<taxonomy>/<slug>`. Directories only list terms with at least one published review.

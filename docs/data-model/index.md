@@ -1,9 +1,9 @@
-# Datenmodell
+# Data model
 
-* [Rezension](rezension.md) - Zentrale Inhaltsart für Buch, Film, Musik, Spiel und Event, mit Entwurf und Veröffentlichung
-* [Kommentar](kommentar.md) - Nutzerkommentar zu einer Rezension, sichtbar erst nach Freigabe
-* [Autor](autor.md) - Redakteur einer Rezension
-* [Genre](genre.md) - Genre zum Filtern der Kategorieseiten
-* [Begriff](begriff.md) - Schlagwort wie Regie, Verlag oder Musiker mit eigener Seite
-* [Beitrag](beitrag.md) - Neuigkeit, Artikel oder Interview, mit Entwurf und Veröffentlichung
-* [Weiterleitung](weiterleitung.md) - Alter Slug, der auf eine Rezension zeigt
+* [Review (rezension)](rezension.md) - Central content type for book, movie, music, game and event, with draft and publish
+* [Comment (kommentar)](kommentar.md) - User comment on a review, visible only after approval
+* [Author (autor)](autor.md) - Editor of a review
+* [Genre](genre.md) - Genre for filtering the category pages
+* [Term (begriff)](begriff.md) - Keyword such as director, publisher or musician with its own page
+* [Post (beitrag)](beitrag.md) - News, article or interview, with draft and publish
+* [Redirect (weiterleitung)](weiterleitung.md) - Old slug pointing to a review

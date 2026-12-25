@@ -15,7 +15,7 @@ import { TYPE_META } from "@/lib/constants";
 interface DetailSectionProps {
   details: DetailComponent[];
   type: RezensionType;
-  /** Frei beschriftete Zeilen; haben Vorrang vor den Komponenten-Details. */
+  /** Freely labelled rows; they take precedence over the component details. */
   rows?: DetailRowData[];
   coverUrl?: string;
   coverAlt?: string;

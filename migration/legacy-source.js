@@ -1,4 +1,4 @@
-// Liest die Legacy-Daten aus der WordPress-Datenbank. Schreibt nichts.
+// Reads the legacy data from the WordPress database. Writes nothing.
 import { wpAutop } from "./wp-html.js";
 
 const POST_TYPES = ["post", "buch", "film", "musik", "spiel", "event"];
@@ -336,7 +336,7 @@ export async function extractLegacyData(connection) {
       rawContent: post.post_content || "",
       content: wpAutop(post.post_content),
       title: post.post_title,
-      // Reihenfolge wie in migrate.js: Suffix-Variante zuerst, sie ist eindeutig.
+      // Same order as in migrate.js: suffix variant first, it is unique.
       slugCandidates: [...new Set([
         `${slug}-${post.ID}`,
         slug,

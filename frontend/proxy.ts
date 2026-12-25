@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
     return redirectTo(request, EVENT_ARCHIVE_ALIASES[firstSegment]);
   }
 
-  // Alte URL-Slugs hier auflösen: nur so gibt es einen echten 308.
+  // Resolve old URL slugs here: only this way there is a real 308.
   if (secondSegment && TYPE_SLUGS.has(firstSegment)) {
     const target = await getWeiterleitung(secondSegment);
     if (target) return redirectTo(request, `/${TYPE_META[target.type].slug}/${target.slug}`);

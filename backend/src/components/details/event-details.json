@@ -3,7 +3,7 @@
   "info": {
     "displayName": "EventDetails",
     "icon": "calendar",
-    "description": "Details für Event-Rezensionen"
+    "description": "Details for event reviews"
   },
   "options": {},
   "attributes": {

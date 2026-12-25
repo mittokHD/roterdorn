@@ -67,10 +67,10 @@ docker-data/
 *.cer
 
 
-# Testläufe
+# Test runs
 frontend/e2e/.auth/
 frontend/playwright-report/
 frontend/test-results/
 
-# Erfundene Testdaten gehören ins Repository
+# Invented test data belongs in the repository
 !migration/fixtures/*.sql

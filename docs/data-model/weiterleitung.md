@@ -1,19 +1,19 @@
 ---
 type: Strapi Content Type
-title: "Weiterleitung"
-description: "Alter Slug, der auf eine Rezension zeigt"
+title: "Redirect (weiterleitung)"
+description: "Old slug pointing to a review"
 resource: "../../backend/src/api/weiterleitung/content-types/weiterleitung/schema.json"
-tags: [datenmodell]
+tags: [data-model]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
 # Schema
 
-| Feld | Typ |
+| Field | Type |
 |---|---|
-| `from` | string, Pflicht, eindeutig |
-| `rezension` | n:1 zu [Rezension](rezension.md) |
+| `from` | string, required, unique |
+| `rezension` | n:1 to [Review](rezension.md) |
 
-# Verhalten
+# Behavior
 
-`frontend/proxy.ts` leitet `/<typ>/<from>` dauerhaft (308) auf die aktuelle Adresse der Rezension.
+`frontend/proxy.ts` permanently (308) redirects `/<type>/<from>` to the current address of the review.

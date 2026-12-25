@@ -1,26 +1,26 @@
 ---
 type: Playbook
-title: "Lokale Entwicklung"
-description: "Projekt mit Docker starten und nach Änderungen aktualisieren"
+title: "Local development"
+description: "Start the project with Docker and update it after changes"
 resource: "../../docker-compose.yml"
-tags: [entwicklung]
+tags: [development]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
-Einmalige Einrichtung: [README](../../README.md#setup).
+One-time setup: [README](../../README.md#setup).
 
-# Starten
+# Start
 
 ```bash
 docker compose up --build
 ```
 
-| Dienst | Adresse |
+| Service | Address |
 |---|---|
 | Website | http://localhost:3000 |
-| Strapi-Admin | http://localhost:1337/admin |
+| Strapi admin | http://localhost:1337/admin |
 
-# Nach geänderten Abhängigkeiten
+# After changed dependencies
 
 ```bash
 docker compose build
@@ -28,7 +28,7 @@ docker compose run --rm nextjs npm ci
 docker compose run --rm strapi npm ci
 ```
 
-# Datenbank-Konsole
+# Database console
 
 ```bash
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'

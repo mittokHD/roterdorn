@@ -1,8 +1,8 @@
 ---
 type: Reference
-title: "Sicherheit"
-description: "Vorhandene Schutzmaßnahmen, Admin-Regel und bekannte Lücken"
-tags: [sicherheit]
+title: "Security"
+description: "Existing safeguards, admin rule and known gaps"
+tags: [security]
 sources:
   - resource: "../../frontend/lib/admin-auth.ts"
   - resource: "../../frontend/lib/rateLimit.ts"
@@ -11,26 +11,26 @@ sources:
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
-# Maßnahmen
+# Safeguards
 
-Pfade relativ zu `frontend/`.
+Paths relative to `frontend/`.
 
-| Bereich | Maßnahme | Datei |
+| Area | Safeguard | File |
 |---|---|---|
-| Sitzung | httpOnly-Cookie `auth_token`, SameSite=Lax, in Produktion Secure, 30 Tage | `lib/session.ts` |
-| Rate Limit | Kommentare 5/min, Registrierung 3/min, Anmeldung 10/min je IP und je Konto | `lib/rateLimit.ts` |
-| Eingaben | Prüfung vor der Weitergabe an Strapi | `lib/schemas.ts` |
-| XSS | Allowlist-Sanitizer für CMS-HTML, JSON-LD maskiert | `lib/sanitize.ts`, `lib/utils.ts` |
-| Header | nosniff, X-Frame-Options, Referrer-Policy | `next.config.ts` |
-| Spam | Honeypot-Feld, Freigabe durch die Redaktion | `app/api/comments/route.ts` |
+| Session | httpOnly cookie `auth_token`, SameSite=Lax, Secure in production, 30 days | `lib/session.ts` |
+| Rate limit | Comments 5/min, registration 3/min, login 10/min per IP and per account | `lib/rateLimit.ts` |
+| Input | Validated before it is passed to Strapi | `lib/schemas.ts` |
+| XSS | Allowlist sanitizer for CMS HTML, JSON-LD escaped | `lib/sanitize.ts`, `lib/utils.ts` |
+| Headers | nosniff, X-Frame-Options, Referrer-Policy | `next.config.ts` |
+| Spam | Honeypot field, approval by the editorial team | `app/api/comments/route.ts` |
 
-# Wer ist Admin
+# Who is an admin
 
-Admin ist, wessen E-Mail in `ADMIN_CROSSPOST_EMAILS` steht **oder** wessen Strapi-Rolle "admin" im Namen oder Typ enthält (`lib/admin-auth.ts`). Jede Admin-Route prüft das selbst. Die öffentliche Registrierung lehnt die gelisteten Adressen ab.
+An admin is anyone whose email is in `ADMIN_CROSSPOST_EMAILS` **or** whose Strapi role contains "admin" in its name or type (`lib/admin-auth.ts`). Every admin route checks this itself. Public registration rejects the listed addresses.
 
-# Bekannte Lücken
+# Known gaps
 
-- Keine Content-Security-Policy.
-- Das Rate Limit liegt im Arbeitsspeicher (nur eine Instanz) und vertraut dem letzten Eintrag von `X-Forwarded-For`.
-- `dorn_db.sql` (E-Mail-Adressen, IP-Adressen, Browserkennungen) liegt noch in der Git-Historie.
-- `npm audit` meldete am 2026-12-25 im Backend 32 Funde (14 hoch), fest in Strapi verankert.
+- No Content Security Policy.
+- The rate limit is held in memory (single instance only) and trusts the last entry of `X-Forwarded-For`.
+- `dorn_db.sql` (email addresses, IP addresses, browser identifiers) is still in the Git history.
+- On 2026-12-25 `npm audit` reported 32 findings in the backend (14 high), pinned inside Strapi.

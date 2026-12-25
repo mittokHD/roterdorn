@@ -61,7 +61,7 @@ export default async function RezensionPage({ params }: PageProps) {
   // Validate type
   if (!TYPE_SLUG_MAP[type]) notFound();
 
-  // Fehler nicht abfangen: Ein CMS-Ausfall darf nicht als "404" erscheinen.
+  // Do not catch errors: a CMS outage must not appear as "404".
   const rezension = await getRezensionBySlug(slug);
 
   if (!rezension) {

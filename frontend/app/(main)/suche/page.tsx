@@ -16,7 +16,7 @@ interface SearchResult {
 const NO_RESULT: SearchResult = { query: "", data: [], total: 0 };
 
 export default function SuchePage() {
-  // useSearchParams braucht eine Suspense-Grenze, sonst ist die Seite nicht statisch baubar.
+  // useSearchParams needs a Suspense boundary, otherwise the page cannot be built statically.
   return (
     <Suspense>
       <Suche />
@@ -42,7 +42,7 @@ function Suche() {
   useEffect(() => {
     if (!debouncedQuery.trim()) return;
 
-    // Antworten auf überholte Eingaben dürfen neuere Treffer nicht überschreiben.
+    // Responses to outdated input must not overwrite newer results.
     const controller = new AbortController();
 
     const performSearch = async () => {

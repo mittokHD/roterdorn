@@ -113,7 +113,7 @@ export async function saveAdminRezension(formData: FormData, documentId?: string
   };
 
   if (coverId) data.cover = coverId;
-  // Erstveröffentlichung festhalten, damit erneutes Veröffentlichen die Sortierung nicht ändert.
+  // Record the first publication so that republishing does not change the sorting.
   if (publish && !existing?.originalPublishedAt) {
     data.originalPublishedAt = existing?.publishedAt || new Date().toISOString();
   }
@@ -177,7 +177,7 @@ async function strapiFetch<T>(path: string, init: RequestInit): Promise<T> {
   return payload as T;
 }
 
-/** Alle Seiten einer Collection (Strapi liefert höchstens 100 pro Anfrage). */
+/** All pages of a collection (Strapi returns at most 100 per request). */
 async function strapiFetchAll<T>(path: string): Promise<T[]> {
   const items: T[] = [];
   for (let page = 1; ; page++) {
@@ -337,8 +337,8 @@ function buildDetailsPayload(type: RezensionType, formData: FormData) {
 }
 
 /**
- * Zeilen aus dem Formular. Zeilen ohne eigenes Formularfeld (z. B. "Preis" aus dem
- * Altsystem) und unveränderte Werte samt ihrer Links bleiben erhalten.
+ * Rows from the form. Rows without their own form field (e.g. "Preis" from the
+ * legacy system) and unchanged values including their links are kept.
  */
 function buildExtraDetailRows(type: RezensionType, formData: FormData, existing: DetailRow[]) {
   const fields = DETAIL_FIELDS[type];
@@ -350,7 +350,7 @@ function buildExtraDetailRows(type: RezensionType, formData: FormData, existing:
     const value = getString(formData, field.name).replace(/\r\n/g, "\n");
     const previous = existingByLabel.get(field.label.toLowerCase());
     const separator = field.input === "textarea" ? "\n" : ", ";
-    // Unverändert (oder im Feld nicht darstellbar und leer gelassen): Original behalten.
+    // Unchanged (or not representable in the field and left empty): keep the original.
     if (previous && toInputValue(field, previous.values.map((item) => item.label).join(separator)) === value) {
       rows.push(previous);
       continue;

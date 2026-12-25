@@ -1,24 +1,24 @@
 ---
 type: Service
 title: "Migration"
-description: "Node-Skripte, die WordPress-Inhalte einmalig nach Strapi übertragen"
+description: "Node scripts that transfer WordPress content to Strapi once"
 resource: "../../migration"
 tags: [migration]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
-# Skripte
+# Scripts
 
-| Befehl | Datei | Aufgabe |
+| Command | File | Task |
 |---|---|---|
-| `npm start` | `migrate.js` | Legt Rezensionen mit HTML-Text an; vorhandene werden übersprungen |
-| `npm run import:legacy` | `import-legacy.js` | Details, Redakteure, Genres, Begriffe, Weiterleitungen, Beiträge |
-| `npm run import:covers` | `import-covers.js` | Titelbilder aus WordPress |
+| `npm start` | `migrate.js` | Creates reviews with HTML text; existing ones are skipped |
+| `npm run import:legacy` | `import-legacy.js` | Details, editors, genres, terms, redirects, posts |
+| `npm run import:covers` | `import-covers.js` | Cover images from WordPress |
 
-`legacy-source.js` liest die WordPress-Datenbank und schreibt nichts. `wp-html.js` setzt Absätze wie WordPress. `fixtures/wp-mini.sql` sind erfundene Testdaten für die Pipeline.
+`legacy-source.js` reads the WordPress database and writes nothing. `wp-html.js` builds paragraphs the way WordPress does. `fixtures/wp-mini.sql` is invented test data for the pipeline.
 
-# Offene Punkte
+# Open items
 
-- `import-covers.js` ist nicht getestet und nutzt noch den Strapi-4-Parameter `publicationState` (Strapi 5 verwendet `status`).
+- `import-covers.js` is untested and still uses the Strapi 4 parameter `publicationState` (Strapi 5 uses `status`).
 
-Ablauf: [Legacy-Import](../playbooks/legacy-import.md).
+Procedure: [Legacy import](../playbooks/legacy-import.md).

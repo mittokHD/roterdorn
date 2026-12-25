@@ -1,8 +1,8 @@
 ---
 type: API Endpoint
-title: "Kommentare"
-description: "Kommentar schreiben und eigene Kommentare abrufen"
-tags: [api, kommentare]
+title: "Comments"
+description: "Write a comment and fetch your own comments"
+tags: [api, comments]
 sources:
   - resource: "../../frontend/app/api/comments/route.ts"
   - resource: "../../frontend/app/api/profile/comments/route.ts"
@@ -11,16 +11,16 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 
 # POST /api/comments
 
-Braucht eine Sitzung. JSON:
+Requires a session. JSON:
 
-| Feld | Regel |
+| Field | Rule |
 |---|---|
-| `text` | 3 bis 1000 Zeichen |
-| `rezensionId` | documentId der Rezension |
-| `website` | Honeypot, muss leer bleiben |
+| `text` | 3 to 1000 characters |
+| `rezensionId` | documentId of the review |
+| `website` | Honeypot, must stay empty |
 
-Legt einen nicht freigegebenen [Kommentar](../datenmodell/kommentar.md) an. Antworten: 201, 400, 401, 429 (5/min je IP), 500.
+Creates an unapproved [comment](../data-model/kommentar.md). Responses: 201, 400, 401, 429 (5/min per IP), 500.
 
 # GET /api/profile/comments
 
-Die neuesten 50 eigenen Kommentare. 401 ohne gültige Sitzung.
+The latest 50 of your own comments. 401 without a valid session.

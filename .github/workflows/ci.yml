@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-  # Eigene Branches laufen schon über "push"; hier nur Beiträge aus Forks.
+  # Own branches already run via "push"; here only contributions from forks.
   pull_request:
   workflow_dispatch:
 
@@ -11,12 +11,12 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Auf main läuft ein Release; den darf kein neuer Push abbrechen.
+  # A release runs on main; a new push must not cancel it.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   docs:
-    name: Doku (OKF-Bundle)
+    name: Docs (OKF bundle)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
@@ -24,7 +24,7 @@ jobs:
       - run: node .github/scripts/docs-check.mjs
 
   frontend:
-    name: Frontend (Lint, Typen, Unit-Tests, Build)
+    name: Frontend (lint, types, unit tests, build)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
@@ -44,7 +44,7 @@ jobs:
       - run: npm run build
 
   backend:
-    name: Backend (Typen)
+    name: Backend (types)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
@@ -61,7 +61,7 @@ jobs:
       - run: npm run typecheck
 
   e2e:
-    name: E2E (Migration, Strapi, Browser)
+    name: E2E (migration, Strapi, browser)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -85,7 +85,7 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -proot" --health-interval 5s --health-retries 30
 
-    # Alle Werte gelten nur für diese Wegwerf-Umgebung und sind keine Geheimnisse.
+    # All values apply only to this throwaway environment and are not secrets.
     env:
       DATABASE_CLIENT: postgres
       DATABASE_HOST: 127.0.0.1
@@ -130,10 +130,10 @@ jobs:
       - run: npm ci
         working-directory: migration
 
-      - name: Testdaten in MySQL laden
+      - name: Load test data into MySQL
         run: mysql -h 127.0.0.1 -P 3308 -uroot -proot wp_legacy < migration/fixtures/wp-mini.sql
 
-      - name: Strapi bauen und starten
+      - name: Build and start Strapi
         working-directory: backend
         run: |
           mkdir -p public/uploads
@@ -141,40 +141,40 @@ jobs:
           nohup npm run start > ../strapi.log 2>&1 &
           timeout 120 bash -c 'until curl -sf http://127.0.0.1:1337/_health; do sleep 2; done'
 
-      - name: Tokens und Testkonten anlegen
+      - name: Create tokens and test accounts
         run: node .github/scripts/e2e-setup.mjs
 
-      - name: Migration ausführen
+      - name: Run migration
         working-directory: migration
         run: |
           npm start
           npm run import:legacy
-          # Ein zweiter Lauf darf nichts Neues anlegen.
+          # A second run must not create anything new.
           npm run import:legacy | tee second-run.log
-          ! grep -E ": [1-9][0-9]* angelegt" second-run.log
+          ! grep -E ": [1-9][0-9]* created" second-run.log
 
-      - name: Frontend bauen
+      - name: Build frontend
         working-directory: frontend
         run: npm run build
 
-      - name: Browser-Tests
+      - name: Browser tests
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
 
-      - name: Bericht und Strapi-Log sichern
+      - name: Save report and Strapi log
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: e2e-bericht
+          name: e2e-report
           path: |
             frontend/playwright-report
             frontend/test-results
             strapi.log
           retention-days: 7
 
-  # Nur auf main und erst, wenn alle Prüfungen grün sind.
+  # Only on main and only when all checks are green.
   release:
     name: Release (SemVer)
     needs: [docs, frontend, backend, e2e]

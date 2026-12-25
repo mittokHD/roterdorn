@@ -1,30 +1,30 @@
 ---
 type: Service
 title: "Backend"
-description: "Strapi-5-CMS mit PostgreSQL, Standard-Routen und zwei eigenen Erweiterungen"
+description: "Strapi 5 CMS with PostgreSQL, standard routes and two custom extensions"
 resource: "../../backend"
 tags: [backend, strapi]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
-Strapi 5. Controller, Services und Routen unter `src/api/` sind Strapi-Standard. Die Content-Types stehen im [Datenmodell](../datenmodell/).
+Strapi 5. Controllers, services and routes under `src/api/` are Strapi defaults. The content types are described in the [data model](../data-model/).
 
-# Eigene Logik
+# Custom logic
 
-| Datei | Wirkung |
+| File | Effect |
 |---|---|
-| `src/middlewares/reserved-emails.ts` | Sperrt die öffentliche Registrierung für Adressen aus `ADMIN_CROSSPOST_EMAILS` |
-| `src/api/kommentar/content-types/kommentar/lifecycles.ts` | E-Mail an den Verfasser, sobald ein Kommentar freigeschaltet wird |
+| `src/middlewares/reserved-emails.ts` | Blocks public registration for addresses in `ADMIN_CROSSPOST_EMAILS` |
+| `src/api/kommentar/content-types/kommentar/lifecycles.ts` | Emails the author as soon as a comment is approved |
 
-# Zugriff
+# Access
 
-- Das Frontend nutzt API-Tokens (Settings → API Tokens).
-- Rollen und Rechte stehen nur in der Datenbank, nicht im Repository. Die Rolle `Public` sollte `kommentar` und `user` nicht lesen dürfen.
+- The frontend uses API tokens (Settings → API Tokens).
+- Roles and permissions exist only in the database, not in the repository. The `Public` role should not be able to read `kommentar` and `user`.
 
 # Webhook
 
-Settings → Webhooks: URL `http://nextjs:3000/api/revalidate`, Header `x-webhook-secret`, alle Eintrags-Ereignisse.
+Settings → Webhooks: URL `http://nextjs:3000/api/revalidate`, header `x-webhook-secret`, all entry events.
 
-# E-Mail
+# Email
 
-Es ist kein Provider konfiguriert (`config/plugins.ts`). Für verlässlichen Versand einen Provider eintragen.
+No provider is configured (`config/plugins.ts`). Add a provider for reliable delivery.

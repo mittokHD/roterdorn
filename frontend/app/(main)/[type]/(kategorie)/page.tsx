@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TypePage({ params, searchParams }: PageProps) {
   const { type } = await params;
-  // Ein Parameter kann mehrfach in der URL stehen und kommt dann als Array an.
+  // A parameter can occur several times in the URL and then arrives as an array.
   const query = await searchParams;
   const [sort, genre, liste, buchstabe] = (["sort", "genre", "liste", "buchstabe"] as const).map(
     (key) => [query[key]].flat()[0],

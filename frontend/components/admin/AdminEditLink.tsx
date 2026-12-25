@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 
-/** Im Browser entschieden, damit die Rezensionsseite nicht pro Aufruf den Nutzer abfragt. */
+/** Decided in the browser so that the review page does not query the user on every request. */
 export default function AdminEditLink({ documentId }: { documentId: string }) {
   const { user } = useAuth();
   if (!user?.isAdmin) return null;

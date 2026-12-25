@@ -68,11 +68,11 @@ export function buildReviewJsonLd(params: {
     datePublished: params.publishedAt,
   });
 
-  // "<" maskieren, sonst beendet ein "</script>" im Titel den Script-Block.
+  // Escape "<", otherwise a "</script>" in the title ends the script block.
   return json.replace(/</g, "\\u003c");
 }
 
-/** Kurzer Klartext-Auszug aus CMS-HTML (für Crossposting). */
+/** Short plain-text excerpt from CMS HTML (for crossposting). */
 export function createExcerpt(html?: string | null): string {
   if (!html) return "";
 

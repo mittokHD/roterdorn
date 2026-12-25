@@ -7,11 +7,11 @@ import { wpAutop } from './wp-html.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// .env aus dem Root-Verzeichnis laden, sonst gelten die Umgebungsvariablen.
+// Load .env from the root directory, otherwise the environment variables apply.
 try {
   process.loadEnvFile(path.join(__dirname, '../.env'));
 } catch {
-  // Ohne .env-Datei, z. B. in der Pipeline.
+  // Without a .env file, e.g. in the pipeline.
 }
 
 const GENERATE_IMAGES = process.env.MIGRATION_GENERATE_IMAGES === 'true';
@@ -36,7 +36,7 @@ async function main() {
   let connection;
   let failed = false;
   try {
-    console.log('🔄 Verbinde zur WordPress Datenbank...');
+    console.log('🔄 Connecting to the WordPress database...');
     connection = await mysql.createConnection({
       host: DB_HOST,
       user: DB_USER,
@@ -46,7 +46,7 @@ async function main() {
       waitForConnections: true,
     });
 
-    console.log('✅ Verbunden. Lese Beiträge aus...');
+    console.log('✅ Connected. Reading posts...');
 
     const [posts] = await connection.execute(`
       SELECT ID, post_title, post_content, post_date, post_type
@@ -55,11 +55,11 @@ async function main() {
         AND post_type IN ('post', 'buch', 'film', 'musik', 'spiel', 'event')
     `);
 
-    console.log(`📌 ${posts.length} Beiträge gefunden. Starte Migration...\n`);
+    console.log(`📌 ${posts.length} posts found. Starting migration...\n`);
 
     for (const post of posts) {
       try {
-        console.log(`🚀 Bearbeite: "${post.post_title}" (${post.post_type})`);
+        console.log(`🚀 Processing: "${post.post_title}" (${post.post_type})`);
 
         // Meta-Daten laden
         const [metaData] = await connection.execute(
@@ -84,14 +84,14 @@ async function main() {
 
         const generatedSlug = generateSlug(post.post_title);
 
-        // Prüfen ob der Eintrag schon existiert (anhand des Slugs)
+        // Check whether the entry already exists (by slug)
         const checkRes = await fetch(`${STRAPI_URL}/rezensionen?filters[slug][$eq]=${generatedSlug}&status=draft`, {
           headers: { Authorization: `Bearer ${STRAPI_TOKEN}` }
         });
         const checkData = await checkRes.json();
         
         if (checkData?.data?.length > 0) {
-          console.log(`⏭️ Überspringe: "${post.post_title}" (existiert bereits)`);
+          console.log(`⏭️ Skipping: "${post.post_title}" (already exists)`);
           continue;
         }
 
@@ -132,7 +132,7 @@ async function main() {
           );
 
           if (isSlugError) {
-            console.log(`⚠️ Slug Kollision (vermutlich Papierkorb oder Duplikat). Hänge ID an: "${generatedSlug}-${post.ID}"`);
+            console.log(`⚠️ Slug collision (probably trash or duplicate). Appending ID: "${generatedSlug}-${post.ID}"`);
             payload.data.slug = `${generatedSlug}-${post.ID}`;
             
             strapiRes = await fetch(`${STRAPI_URL}/rezensionen`, {
@@ -151,24 +151,24 @@ async function main() {
 
           if (!strapiRes.ok) {
             failed = true;
-            console.error(`❌ Strapi Fehler [${post.ID}]:`, JSON.stringify(errInfo.error || errInfo));
+            console.error(`❌ Strapi error [${post.ID}]:`, JSON.stringify(errInfo.error || errInfo));
           } else {
-            console.log(`✅ Erfolg (Suffix hinzugefügt): ${post.post_title}`);
+            console.log(`✅ Success (suffix added): ${post.post_title}`);
           }
         } else {
-          console.log(`✅ Erfolg: ${post.post_title}`);
+          console.log(`✅ Success: ${post.post_title}`);
         }
       } catch (err) {
         failed = true;
-        console.error(`❌ Fehler im Loop bei ID ${post.ID}:`, err.message);
+        console.error(`❌ Error in loop at ID ${post.ID}:`, err.message);
       }
     }
   } catch (err) {
     failed = true;
-    console.error('❌ Kritischer Verbindungsfehler:', err);
+    console.error('❌ Critical connection error:', err);
   } finally {
     if (connection) await connection.end();
-    console.log('\n🎉 Migration beendet.');
+    console.log('\n🎉 Migration finished.');
     process.exit(failed ? 1 : 0);
   }
 }
@@ -273,7 +273,7 @@ async function uploadRandomImage(title, type) {
     const uploadData = await uploadRes.json();
     return uploadData[0]?.id || null;
   } catch (error) {
-    console.error(` ⚠️ Bild-Upload fehlgeschlagen: ${error.message}`);
+    console.error(` ⚠️ Image upload failed: ${error.message}`);
     return null;
   }
 }

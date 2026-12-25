@@ -1,25 +1,25 @@
 ---
 type: Strapi Content Type
-title: "Beitrag"
-description: "Neuigkeit, Artikel oder Interview, mit Entwurf und Veröffentlichung"
+title: "Post (beitrag)"
+description: "News, article or interview, with draft and publish"
 resource: "../../backend/src/api/beitrag/content-types/beitrag/schema.json"
-tags: [datenmodell]
+tags: [data-model]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
 # Schema
 
-| Feld | Typ | Bedeutung |
+| Field | Type | Meaning |
 |---|---|---|
-| `title`, `slug` | string, Pflicht | Titel und Adresse |
-| `section` | `neuigkeiten`, `artikel`, `interview`; Pflicht | Bereich |
-| `reviewType` | `Buch`, `Film`, `Musik`, `Spiel`, `Event`; Pflicht | Kategorie |
-| `editor` | string | Redakteur |
-| `originalPublishedAt` | datetime | Datum aus dem Altsystem |
-| `excerpt`, `content` | text, richtext | Anriss und Text |
-| `legacySlug`, `legacyKey` | string (`legacyKey` eindeutig) | Zuordnung zum Altsystem |
-| `rezension` | n:1 zu [Rezension](rezension.md) | |
+| `title`, `slug` | string, required | Title and address |
+| `section` | `neuigkeiten`, `artikel`, `interview`; required | Area |
+| `reviewType` | `Buch`, `Film`, `Musik`, `Spiel`, `Event`; required | Category |
+| `editor` | string | Editor |
+| `originalPublishedAt` | datetime | Date from the legacy system |
+| `excerpt`, `content` | text, richtext | Teaser and text |
+| `legacySlug`, `legacyKey` | string (`legacyKey` unique) | Mapping to the legacy system |
+| `rezension` | n:1 to [Review](rezension.md) | |
 
-# Verhalten
+# Behavior
 
-Ist `rezension` gesetzt, liegt der Text nur dort.
+If `rezension` is set, the text is stored only there.

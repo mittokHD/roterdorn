@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
     const { identifier, password } = parsed.data;
 
-    // Zusätzlich je Konto begrenzen: eine wechselnde IP hilft beim Raten dann nicht.
+    // Also limit per account: a changing IP then does not help with guessing.
     const account = checkRateLimit(`login-account:${identifier.toLowerCase()}`, 10);
     if (!account.allowed) {
       return NextResponse.json(

@@ -1,22 +1,22 @@
 ---
 type: Strapi Content Type
-title: "Kommentar"
-description: "Nutzerkommentar zu einer Rezension, sichtbar erst nach Freigabe"
+title: "Comment (kommentar)"
+description: "User comment on a review, visible only after approval"
 resource: "../../backend/src/api/kommentar/content-types/kommentar/schema.json"
-tags: [datenmodell]
+tags: [data-model]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
 # Schema
 
-| Feld | Typ | Bedeutung |
+| Field | Type | Meaning |
 |---|---|---|
-| `name` | string, Pflicht | Benutzername beim Schreiben |
-| `text` | text, Pflicht | Kommentar |
-| `isApproved` | boolean, Standard `false` | Freigabe |
-| `rezension` | n:1 zu [Rezension](rezension.md) | |
-| `user` | n:1 zum Nutzer (users-permissions) | Verfasser |
+| `name` | string, required | Username at the time of writing |
+| `text` | text, required | Comment |
+| `isApproved` | boolean, default `false` | Approval |
+| `rezension` | n:1 to [Review](rezension.md) | |
+| `user` | n:1 to the user (users-permissions) | Author |
 
-# Verhalten
+# Behavior
 
-Neue Kommentare sind nicht freigegeben. Die Redaktion gibt sie im Strapi-Admin frei; dabei geht eine E-Mail an den Verfasser (siehe [Backend](../architektur/backend.md)).
+New comments are not approved. The editorial team approves them in the Strapi admin; this sends an email to the author (see [Backend](../architecture/backend.md)).
