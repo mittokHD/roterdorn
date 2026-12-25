@@ -16,6 +16,7 @@ Monorepo für die Medienrezensions-Plattform **roterdorn.de** — Bücher, Filme
 - [Entwicklung](#entwicklung)
 - [Testing](#testing)
 - [API & Caching](#api--caching)
+- [Git-Workflow & Releases](#git-workflow--releases)
 - [Dokumentation](#dokumentation)
 
 ---
@@ -43,7 +44,7 @@ Das Frontend spricht **nie direkt** mit Strapi aus dem Browser. Alle schreibende
 
 ## Voraussetzungen
 
-Nur **Docker Desktop** ist erforderlich. Node.js und PostgreSQL müssen nicht lokal installiert sein.
+Zum Starten genügt **Docker Desktop**. Für Legacy-Import, Tests und den Commit-Hook zusätzlich Node 22.
 
 ---
 
@@ -93,7 +94,7 @@ Nach dem ersten Start im Admin Panel:
 
 ### 5. Legacy-Daten importieren (einmalig)
 
-Voraussetzung: `STRAPI_WRITE_TOKEN` ist in `.env` eingetragen. Die Skripte laufen auf dem Host (Node 20+) und lesen über den Dienst `mysql-legacy` den WordPress-Dump `dorn_db.sql`. Er enthält personenbezogene Daten und gehört deshalb nicht ins Repository: vorher ins Projektverzeichnis legen.
+Voraussetzung: `STRAPI_WRITE_TOKEN` ist in `.env` eingetragen. Die Skripte laufen auf dem Host (Node 22) und lesen über den Dienst `mysql-legacy` den WordPress-Dump `dorn_db.sql`. Er enthält personenbezogene Daten und gehört deshalb nicht ins Repository: vorher ins Projektverzeichnis legen.
 
 ```bash
 docker compose --profile migration up -d mysql-legacy
@@ -154,9 +155,10 @@ Alle Variablen werden in einer einzigen `.env`-Datei im Root-Verzeichnis gesetzt
 
 | Pfad | Inhalt |
 |---|---|
-| `frontend/` | Next.js-Anwendung, siehe [ARCHITECTURE.md](./frontend/ARCHITECTURE.md) |
-| `backend/` | Strapi, siehe [ARCHITECTURE.md](./backend/ARCHITECTURE.md) |
+| `frontend/` | Next.js-Anwendung |
+| `backend/` | Strapi |
 | `migration/` | Einmaliger Import aus der WordPress-Datenbank |
+| `docs/` | Wissensbasis, siehe [Dokumentation](#dokumentation) |
 | `docker-compose.yml` | Lokale Entwicklungsumgebung |
 
 ---
@@ -233,6 +235,24 @@ curl -X POST http://localhost:3000/api/revalidate -H "x-webhook-secret: <REVALID
 | XSS | Allowlist-Sanitizer (`sanitize-html`) für CMS-HTML |
 | Admin | Adressen aus `ADMIN_CROSSPOST_EMAILS`, gegen Selbstregistrierung gesperrt |
 | Spam | Honeypot im Kommentarformular, Freigabe durch die Redaktion |
+
+---
+
+## Git-Workflow & Releases
+
+`main` enthält den veröffentlichten Stand, `dev` die laufende Arbeit. Arbeitsbranches zweigen von `dev` ab. Commit-Nachrichten folgen Conventional Commits; den lokalen Prüf-Hook einmal aktivieren:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Ein Merge von `dev` nach `main` (mit Merge-Commit) erzeugt automatisch eine SemVer-Version samt GitHub-Release. Details: [Git-Workflow](./docs/playbooks/git-workflow.md), [Release](./docs/playbooks/release.md).
+
+---
+
+## Dokumentation
+
+Die ausführliche Doku liegt in [`docs/`](./docs/index.md) im Open Knowledge Format. Anleitung für KI-Agenten: [AGENTS.md](./AGENTS.md).
 
 ---
 
