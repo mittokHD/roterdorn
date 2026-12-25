@@ -20,36 +20,24 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 1. `git switch dev && git pull`
 2. `git switch -c feat/meine-aufgabe`
 3. Committen und pushen.
-4. Pull Request nach `dev`. Alles Weitere läuft automatisch, siehe [Review und Auto-Merge](#review-und-auto-merge).
+4. Pull Request nach `dev`. Alles Weitere läuft automatisch, siehe [Auto-Merge](#auto-merge).
 5. Release: Pull Request `dev` → `main`, immer mit **Merge-Commit**. Ein Squash würde alle Änderungen auf den PR-Titel reduzieren.
 
-# Review und Auto-Merge
+# Auto-Merge
 
-Jeder Pull Request aus einem eigenen Branch wird von Gemini geprüft; das Ergebnis steht als Kommentar am PR.
+Ein Pull Request aus einem eigenen Branch nach `dev` wird mit Merge-Commit gemergt, wenn alles zutrifft:
 
-Ein PR nach `dev` wird automatisch mit Merge-Commit gemergt, wenn alles zutrifft:
-
-- Gemini meldet keinen Blocker und hat alle Änderungen gesehen.
-- Doku, Frontend, Backend und E2E sind grün, Titel und Commits folgen Conventional Commits.
+- Doku, Frontend, Backend und E2E sind grün.
+- Titel und Commits folgen Conventional Commits.
 - `dev` hat sich seit dem Testlauf nicht geändert (sonst "Update branch").
 - Der PR ändert nichts unter `.github/`.
 
-Sonst bleibt der PR offen, und ein Kommentar nennt den Grund.
+Sonst bleibt der PR offen, und ein Kommentar nennt den Grund, bei roten Prüfungen mit Job und gescheitertem Schritt.
 
-- **Unfertiges als Draft öffnen.** Drafts werden weder geprüft noch gemergt.
+- **Unfertiges als Draft öffnen.** Drafts werden nicht gemergt.
 - Nach `main` wird nie automatisch gemergt.
-- Nicht an die API gehen `.env`-Dateien, SQL-Dumps und Lockfiles. Ändert ein PR solche Dateien oder Binärdateien, oder ist der Diff größer als 300.000 Zeichen, wird er von Hand gemergt.
-- Ein Sprachmodell übersieht Fehler und lässt sich durch Text im Diff beeinflussen. Die `.github/`-Sperre schützt vor Versehen, nicht vor Absicht: Wer Schreibrechte hat, kann die Pipeline ändern.
-- Schlägt das Review selbst fehl (etwa Kontingent erschöpft), den Job "Gemini Review" neu starten ("Re-run failed jobs").
-
-## Einrichtung
-
-Unter Settings, Secrets and variables, Actions:
-
-| Name | Art | Zweck |
-|---|---|---|
-| `GEMINI_API_KEY` | Secret | Pflicht |
-| `GEMINI_MODEL` | Variable | optional, sonst `gemini-4-hydrogen` |
+- Es gibt kein Review: Was die Prüfungen nicht abdecken, landet ungelesen in `dev`.
+- Die `.github/`-Sperre schützt vor Versehen, nicht vor Absicht: Wer Schreibrechte hat, kann die Pipeline ändern.
 
 # Hotfix
 

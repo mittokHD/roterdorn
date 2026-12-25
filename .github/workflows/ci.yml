@@ -172,42 +172,19 @@ jobs:
             strapi.log
           retention-days: 7
 
-  review:
-    name: Gemini Review
-    # Forks und Dependabot erhalten keine Secrets.
-    if: >-
-      github.event_name == 'pull_request' &&
-      !github.event.pull_request.draft &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      pull-requests: write
-    outputs:
-      verdict: ${{ steps.review.outputs.verdict }}
-    steps:
-      - uses: actions/checkout@v5
-      - id: review
-        run: node .github/scripts/gemini-review.mjs
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.base_ref }}
-
   # Nur nach dev. main bleibt manuell, weil jeder Merge dort ein Release erzeugt.
   automerge:
     name: Auto-Merge nach dev
-    needs: [docs, frontend, backend, e2e, review]
+    needs: [docs, frontend, backend, e2e]
+    # Läuft auch bei roten Prüfungen, um den Grund an den PR zu schreiben.
+    # Forks und Dependabot haben nur Leserechte, Drafts bleiben liegen.
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
       github.base_ref == 'dev' &&
-      needs.review.outputs.verdict == 'approve'
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       actions: write

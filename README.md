@@ -246,7 +246,7 @@ curl -X POST http://localhost:3000/api/revalidate -H "x-webhook-secret: <REVALID
 git config core.hooksPath .githooks
 ```
 
-Gemini prüft jeden Pull Request. Pull Requests nach `dev` werden bei grüner CI und ohne Blocker automatisch gemergt, Unfertiges daher als Draft öffnen.
+Pull Requests nach `dev` werden bei grüner CI automatisch gemergt, Unfertiges daher als Draft öffnen.
 
 Ein Merge von `dev` nach `main` (mit Merge-Commit) erzeugt automatisch eine SemVer-Version samt GitHub-Release. Details: [Git-Workflow](./docs/playbooks/git-workflow.md), [Release](./docs/playbooks/release.md).
 

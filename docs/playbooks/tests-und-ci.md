@@ -15,12 +15,11 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 | Frontend | Lint, Typen, Unit-Tests, Build | PR, Push auf `main`/`dev` |
 | Backend | Typen | PR, Push auf `main`/`dev` |
 | E2E | Strapi, Migration mit Testdaten, Browser-Tests auf Desktop und Mobil | PR, Push auf `main`/`dev` |
-| [Gemini Review](git-workflow.md#review-und-auto-merge) | Diff des PR | PR aus eigenem Branch, keine Drafts |
-| [Auto-Merge](git-workflow.md#review-und-auto-merge) | mergt freigegebene PRs | PR nach `dev` |
+| [Auto-Merge](git-workflow.md#auto-merge) | mergt grüne PRs | PR nach `dev`, keine Drafts |
 | [Release](release.md) | erzeugt Tag und GitHub-Release | Push auf `main`, wenn alles grün ist |
 | Conventional Commits (`commits.yml`) | PR-Titel und Commits | Pull Requests |
 
-Pull Requests werden im Merge-Stand mit dem Zielbranch geprüft. Ein Branch ohne PR läuft nicht durch die CI. Die Skripte zu Review und Merge liegen in `.github/scripts/`.
+Pull Requests werden im Merge-Stand mit dem Zielbranch geprüft. Ein Branch ohne PR läuft nicht durch die CI. Die Skripte dazu liegen in `.github/scripts/`.
 
 Schlägt ein Browser-Test fehl, hängen Bericht und Strapi-Log als Artefakt `e2e-bericht` am Lauf.
 
