@@ -5,7 +5,7 @@
     "singularName": "genre",
     "pluralName": "genres",
     "displayName": "Genre",
-    "description": "Genres für die Kategorisierung von Rezensionen"
+    "description": "Genres for categorizing reviews"
   },
   "options": {
     "draftAndPublish": false

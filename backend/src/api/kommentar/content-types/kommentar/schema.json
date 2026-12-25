@@ -5,7 +5,7 @@
     "singularName": "kommentar",
     "pluralName": "kommentare",
     "displayName": "Kommentar",
-    "description": "Kommentare zu Rezensionen mit Moderationsfunktion"
+    "description": "Comments on reviews, with moderation"
   },
   "options": {
     "draftAndPublish": false

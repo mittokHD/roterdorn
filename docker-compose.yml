@@ -52,7 +52,7 @@ services:
       postgres:
         condition: service_healthy
 
-  # ─── Next.js 15 Frontend ────────────────────
+  # ─── Next.js 16 Frontend ────────────────────
   nextjs:
     build:
       context: ./frontend

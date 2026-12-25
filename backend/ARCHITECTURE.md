@@ -1,28 +1,28 @@
-# Backend — Architektur & Dokumentation
+# Backend — Architecture & Documentation
 
-**Framework:** Strapi v5 (Headless CMS)  
-**Sprache:** TypeScript  
-**Datenbank:** PostgreSQL 16  
-**Laufzeitumgebung:** Node.js (Docker-Container)
+**Framework:** Strapi v5 (headless CMS)  
+**Language:** TypeScript  
+**Database:** PostgreSQL 16  
+**Runtime:** Node.js (Docker container)
 
 ---
 
-## Ordnerstruktur
+## Folder Structure
 
 ```
 backend/
-├── config/                     # Strapi-Kernkonfiguration
-│   ├── database.ts             # PostgreSQL-Verbindung
-│   ├── server.ts               # Host, Port, App-Keys
-│   ├── admin.ts                # Admin-Panel-Konfiguration
-│   ├── api.ts                  # REST-API-Standardeinstellungen
-│   ├── plugins.ts              # Plugin-Konfiguration
-│   └── middlewares.ts          # Middleware-Stack
+├── config/                     # Strapi core configuration
+│   ├── database.ts             # PostgreSQL connection
+│   ├── server.ts               # Host, port, app keys
+│   ├── admin.ts                # Admin panel configuration
+│   ├── api.ts                  # REST API defaults
+│   ├── plugins.ts              # Plugin configuration
+│   └── middlewares.ts          # Middleware stack
 │
 ├── src/
-│   ├── index.ts                # Bootstrap- & Register-Hooks
+│   ├── index.ts                # Bootstrap & register hooks
 │   │
-│   ├── api/                    # Content-Type-Definitionen (MVC)
+│   ├── api/                    # Content type definitions (MVC)
 │   │   ├── rezension/
 │   │   │   ├── controllers/rezension.ts
 │   │   │   ├── services/rezension.ts
@@ -33,7 +33,7 @@ backend/
 │   │   │   ├── services/kommentar.ts
 │   │   │   ├── routes/kommentar.ts
 │   │   │   ├── content-types/kommentar/schema.json
-│   │   │   └── content-types/kommentar/lifecycles.ts  # E-Mail bei Freischaltung
+│   │   │   └── content-types/kommentar/lifecycles.ts  # Email on approval
 │   │   ├── autor/
 │   │   │   ├── controllers/autor.ts
 │   │   │   ├── services/autor.ts
@@ -45,7 +45,7 @@ backend/
 │   │       ├── routes/genre.ts
 │   │       └── content-types/genre/schema.json
 │   │
-│   ├── components/             # Dynamic Zone Komponenten
+│   ├── components/             # Dynamic Zone components
 │   │   └── details/
 │   │       ├── book-details.json
 │   │       ├── movie-details.json
@@ -53,43 +53,43 @@ backend/
 │   │       ├── music-details.json
 │   │       └── event-details.json
 │   │
-│   └── admin/                  # Admin-Panel-Anpassungen
+│   └── admin/                  # Admin panel customizations
 │       ├── app.tsx
 │       └── tsconfig.json
 │
 ├── public/
 │   └── robots.txt
 │
-├── Dockerfile.dev              # Development-Image
+├── Dockerfile.dev              # Development image
 ├── package.json
 └── tsconfig.json
 ```
 
 ---
 
-## Architekturprinzip
+## Architecture Principle
 
-Das Backend folgt dem **MVC-Muster von Strapi v5**. Jeder Content-Type besteht aus vier Teilen:
+The backend follows the **Strapi v5 MVC pattern**. Each content type consists of four parts:
 
 ```
-Content-Type (z. B. Rezension)
-├── schema.json      → Datenbankschema & Feldtypen
-├── controller.ts    → HTTP-Request-Handler
-├── service.ts       → Business-Logik (DB-Zugriff)
-└── routes.ts        → URL-Routing
+Content type (e.g. Rezension)
+├── schema.json      → Database schema & field types
+├── controller.ts    → HTTP request handler
+├── service.ts       → Business logic (DB access)
+└── routes.ts        → URL routing
 ```
 
-Alle vier Dateien nutzen Strapi-Factory-Funktionen und enthalten **keine eigene Logik** — sie delegieren vollständig an die Strapi-Defaults:
+Controllers, services and routes use Strapi factory functions and contain **no custom logic** — they delegate entirely to the Strapi defaults:
 
 ```ts
-// Typisches Muster in allen Controllern, Services und Routen
+// Typical pattern in all controllers, services and routes
 import { factories } from '@strapi/strapi';
 export default factories.createCoreController('api::rezension.rezension');
 export default factories.createCoreService('api::rezension.rezension');
 export default factories.createCoreRouter('api::rezension.rezension');
 ```
 
-**Erweiterungen** werden vorgenommen, indem die Factory-Funktion ein Objekt mit überschriebenen Methoden erhält:
+**Extensions** are made by passing the factory function an object with overridden methods:
 
 ```ts
 export default factories.createCoreController('api::rezension.rezension', ({ strapi }) => ({
@@ -102,44 +102,44 @@ export default factories.createCoreController('api::rezension.rezension', ({ str
 
 ---
 
-## Datenbankschema
+## Database Schema
 
-### Entity-Relationship-Übersicht
+### Entity relationship overview
 
 ```
 Rezension ──────── Autor        (manyToOne)
 Rezension ──────── Genre[]      (manyToMany)
 Rezension ──────── Kommentar[]  (oneToMany)
-Kommentar ──────── User         (manyToOne, via users-permissions Plugin)
-Rezension ──────── Details[]    (Dynamic Zone: 5 Komponenten-Typen)
+Kommentar ──────── User         (manyToOne, via users-permissions plugin)
+Rezension ──────── Details[]    (Dynamic Zone: 5 component types)
 ```
 
 ---
 
-### Content-Type: Rezension
+### Content type: Rezension (review)
 
-Die zentrale Entität der Plattform. Repräsentiert eine Kritik zu einem Werk.
+The central entity of the platform. Represents a review of a work.
 
-**Datei:** `src/api/rezension/content-types/rezension/schema.json`
+**File:** `src/api/rezension/content-types/rezension/schema.json`
 
-| Feld | Typ | Pflicht | Beschreibung |
+| Field | Type | Required | Description |
 |---|---|---|---|
-| `title` | String | ✅ | Titel der Rezension |
-| `slug` | UID (→ title) | ❌ | URL-Slug, eindeutig |
-| `content` | RichText | ❌ | Volltext (HTML) |
-| `cover` | Media (single) | ❌ | Titelbild |
-| `rating` | Decimal (0–10) | ❌ | Bewertung |
+| `title` | String | ✅ | Review title |
+| `slug` | UID (→ title) | ❌ | URL slug, unique |
+| `content` | RichText | ❌ | Full text (HTML) |
+| `cover` | Media (single) | ❌ | Cover image |
+| `rating` | Decimal (0–10) | ❌ | Rating |
 | `type` | Enumeration | ✅ | `Buch \| Film \| Musik \| Spiel \| Event` |
-| `details` | Dynamic Zone | ❌ | Typ-spezifische Metadaten (5 Komponenten) |
-| `extraDetails` | JSON | ❌ | Erweiterbare Schlüssel-Wert-Metadaten (vom Admin-Frontend befüllt) |
-| `affiliateLinks` | JSON | ❌ | Liste von Affiliate-Links mit Label und URL |
-| `autor` | Relation → Autor | ❌ | Autor der Rezension (manyToOne) |
-| `genres` | Relation → Genre[] | ❌ | Zugeordnete Genres (manyToMany) |
-| `kommentare` | Relation → Kommentar[] | ❌ | Nutzerkommentare (oneToMany) |
+| `details` | Dynamic Zone | ❌ | Type-specific metadata (5 components) |
+| `extraDetails` | JSON | ❌ | Extensible key-value metadata (filled by the admin frontend) |
+| `affiliateLinks` | JSON | ❌ | List of affiliate links with label and URL |
+| `autor` | Relation → Autor | ❌ | Author of the review (manyToOne) |
+| `genres` | Relation → Genre[] | ❌ | Assigned genres (manyToMany) |
+| `kommentare` | Relation → Kommentar[] | ❌ | User comments (oneToMany) |
 
-**Draft & Publish:** Aktiviert — Rezensionen sind erst nach explizitem Veröffentlichen öffentlich sichtbar.
+**Draft & Publish:** enabled — reviews are only publicly visible after being published explicitly.
 
-**`extraDetails`-Format** (JSON):
+**`extraDetails` format** (JSON):
 ```json
 [
   { "label": "Darsteller", "values": [{ "label": "Max Muster" }] },
@@ -147,58 +147,58 @@ Die zentrale Entität der Plattform. Repräsentiert eine Kritik zu einem Werk.
 ]
 ```
 
-**`affiliateLinks`-Format** (JSON):
+**`affiliateLinks` format** (JSON):
 ```json
 [
   { "label": "Bei Amazon kaufen", "url": "https://amazon.de/...", "provider": "Amazon" }
 ]
 ```
 
-**Dynamic Zone `details`** — unterstützte Komponenten:
+**Dynamic Zone `details`** — supported components:
 
-| Komponente | `__component` | Felder |
+| Component | `__component` | Fields |
 |---|---|---|
-| Buchdetails | `details.book-details` | isbn, pages, publisher, publishedDate |
-| Filmdetails | `details.movie-details` | fsk (enum), duration, director, releaseYear |
-| Spieldetails | `details.game-details` | platform, developer, publisher, releaseYear |
-| Musikdetails | `details.music-details` | artist, label, tracks, releaseYear |
-| Eventdetails | `details.event-details` | location, eventDate, organizer |
+| Book details | `details.book-details` | isbn, pages, publisher, publishedDate |
+| Movie details | `details.movie-details` | fsk (enum), duration, director, releaseYear |
+| Game details | `details.game-details` | platform, developer, publisher, releaseYear |
+| Music details | `details.music-details` | artist, label, tracks, releaseYear |
+| Event details | `details.event-details` | location, eventDate, organizer |
 
 ---
 
-### Content-Type: Kommentar
+### Content type: Kommentar (comment)
 
-Nutzerkommentare zu einer Rezension, mit Moderationsfunktion.
+User comments on a review, with moderation.
 
-**Datei:** `src/api/kommentar/content-types/kommentar/schema.json`
+**File:** `src/api/kommentar/content-types/kommentar/schema.json`
 
-| Feld | Typ | Pflicht | Beschreibung |
+| Field | Type | Required | Description |
 |---|---|---|---|
-| `name` | String | ✅ | Anzeigename (Snapshot, da Username änderbar) |
-| `text` | Text | ✅ | Kommentarinhalt |
-| `isApproved` | Boolean | ✅ (default: false) | Freigabestatus |
-| `rezension` | Relation → Rezension | ✅ | Zugehörige Rezension (manyToOne) |
-| `user` | Relation → User | ❌ | Verknüpfter Nutzer (manyToOne) |
+| `name` | String | ✅ | Display name (snapshot, since usernames can change) |
+| `text` | Text | ✅ | Comment content |
+| `isApproved` | Boolean | ✅ (default: false) | Approval status |
+| `rezension` | Relation → Rezension | ✅ | Associated review (manyToOne) |
+| `user` | Relation → User | ❌ | Linked user (manyToOne) |
 
-**Draft & Publish:** Deaktiviert — Kommentare existieren sofort, sind aber nur sichtbar wenn `isApproved: true`.
+**Draft & Publish:** disabled — comments exist immediately but are only visible when `isApproved: true`.
 
-**Moderationsflow:**
+**Moderation flow:**
 ```
-Nutzer sendet Kommentar → isApproved: false (unsichtbar)
+User submits comment → isApproved: false (invisible)
         ↓
-Admin prüft im Strapi-Panel
+Admin checks it in the Strapi panel
         ↓
-Admin setzt isApproved: true → Lifecycle-Hook feuert → E-Mail an Nutzer
+Admin sets isApproved: true → lifecycle hook fires → email to user
         ↓
-Kommentar erscheint öffentlich
+Comment appears publicly
 ```
 
-**Lifecycle-Hook** (`content-types/kommentar/lifecycles.ts`):
+**Lifecycle hook** (`content-types/kommentar/lifecycles.ts`):
 
-Der `afterUpdate`-Hook sendet automatisch eine Benachrichtigungs-E-Mail an den Kommentarverfasser, sobald `isApproved` auf `true` gesetzt wird. Voraussetzung ist ein konfigurierter E-Mail-Provider im Strapi Admin-Panel.
+The `afterUpdate` hook automatically sends a notification email to the comment author as soon as `isApproved` is set to `true`. This requires an email provider configured in the Strapi admin panel.
 
 ```ts
-// Vereinfachte Darstellung
+// Simplified
 export default {
   async afterUpdate(event) {
     if (event.params.data?.isApproved !== true) return;
@@ -212,42 +212,42 @@ export default {
 };
 ```
 
-E-Mail-Fehler werden geloggt, aber **nicht** als Exception weitergegeben — das Update selbst schlägt nie wegen einer fehlgeschlagenen E-Mail fehl.
+Email errors are logged but **not** rethrown — the update itself never fails because of a failed email.
 
 ---
 
-### Content-Type: Autor
+### Content type: Autor (author)
 
-Autoren-Profile für Rezensenten.
+Profiles of the reviewers.
 
-**Datei:** `src/api/autor/content-types/autor/schema.json`
+**File:** `src/api/autor/content-types/autor/schema.json`
 
-| Feld | Typ | Pflicht | Beschreibung |
+| Field | Type | Required | Description |
 |---|---|---|---|
-| `name` | String | ✅ | Vollständiger Name |
-| `bio` | RichText | ❌ | Biografie |
-| `avatar` | Media (single) | ❌ | Profilbild |
-| `rezensionen` | Relation → Rezension[] | — | Inverse Relation (oneToMany) |
+| `name` | String | ✅ | Full name |
+| `bio` | RichText | ❌ | Biography |
+| `avatar` | Media (single) | ❌ | Profile picture |
+| `rezensionen` | Relation → Rezension[] | — | Inverse relation (oneToMany) |
 
 ---
 
-### Content-Type: Genre
+### Content type: Genre
 
-Taxonomie für die Kategorisierung von Rezensionen.
+Taxonomy for categorizing reviews.
 
-**Datei:** `src/api/genre/content-types/genre/schema.json`
+**File:** `src/api/genre/content-types/genre/schema.json`
 
-| Feld | Typ | Pflicht | Beschreibung |
+| Field | Type | Required | Description |
 |---|---|---|---|
-| `name` | String | ✅ (unique) | Genre-Name (z. B. "Science Fiction") |
-| `slug` | UID (→ name) | ✅ | URL-freundlicher Bezeichner |
-| `rezensionen` | Relation → Rezension[] | — | Inverse Relation (manyToMany) |
+| `name` | String | ✅ (unique) | Genre name (e.g. "Science Fiction") |
+| `slug` | UID (→ name) | ✅ | URL-friendly identifier |
+| `rezensionen` | Relation → Rezension[] | — | Inverse relation (manyToMany) |
 
 ---
 
-## Dynamic Zone Komponenten
+## Dynamic Zone Components
 
-Die fünf Detail-Komponenten befinden sich in `src/components/details/` und werden in der Dynamic Zone von `Rezension.details` verwendet. Pro Rezension kann maximal eine Detail-Komponente gesetzt werden.
+The five detail components are located in `src/components/details/` and are used in the Dynamic Zone `Rezension.details`. A review can have at most one detail component.
 
 ### `details.book-details`
 
@@ -305,11 +305,11 @@ Die fünf Detail-Komponenten befinden sich in `src/components/details/` und werd
 
 ---
 
-## Konfiguration
+## Configuration
 
 ### `config/database.ts`
 
-PostgreSQL-Verbindungskonfiguration via Umgebungsvariablen:
+PostgreSQL connection configured via environment variables:
 
 ```ts
 export default ({ env }) => ({
@@ -342,7 +342,7 @@ export default ({ env }) => ({
 
 ### `config/middlewares.ts`
 
-Der Middleware-Stack verwendet Strapi-Defaults ohne benutzerdefinierte Konfiguration:
+The middleware stack uses the Strapi defaults without custom configuration:
 
 ```ts
 const config: Core.Config.Middlewares = [
@@ -359,102 +359,102 @@ const config: Core.Config.Middlewares = [
 ];
 ```
 
-CORS-Konfiguration (erlaubte Origins) wird über die Strapi Admin-Oberfläche oder direkt in der `config/middlewares.ts` gesetzt.
+CORS (allowed origins) is configured in the Strapi admin UI or directly in `config/middlewares.ts`.
 
-### Umgebungsvariablen (`.env`)
+### Environment variables (`.env`)
 
-| Variable | Beschreibung | Beispiel |
+| Variable | Description | Example |
 |---|---|---|
-| `DATABASE_HOST` | PostgreSQL-Host | `postgres` (Docker) |
-| `DATABASE_PORT` | PostgreSQL-Port | `5432` |
-| `DATABASE_NAME` | Datenbankname | `roterdorn` |
-| `DATABASE_USERNAME` | DB-Nutzer | `postgres` |
-| `DATABASE_PASSWORD` | DB-Passwort | `geheim` |
-| `APP_KEYS` | Strapi Session-Keys (kommagetrennt) | `key1,key2` |
-| `API_TOKEN_SALT` | Salt für API-Token-Generierung | Random-String |
-| `ADMIN_JWT_SECRET` | JWT-Secret für Admin-Panel | Random-String |
-| `JWT_SECRET` | JWT-Secret für Users-Permissions | Random-String |
-| `DEFAULT_FROM` | Absender-E-Mail für Benachrichtigungen | `noreply@roterdorn.de` |
-| `DEFAULT_REPLYTO` | Reply-To-Adresse für Benachrichtigungen | `noreply@roterdorn.de` |
+| `DATABASE_HOST` | PostgreSQL host | `postgres` (Docker) |
+| `DATABASE_PORT` | PostgreSQL port | `5432` |
+| `DATABASE_NAME` | Database name | `roterdorn` |
+| `DATABASE_USERNAME` | DB user | `postgres` |
+| `DATABASE_PASSWORD` | DB password | `secret` |
+| `APP_KEYS` | Strapi session keys (comma-separated) | `key1,key2` |
+| `API_TOKEN_SALT` | Salt for API token generation | random string |
+| `ADMIN_JWT_SECRET` | JWT secret for the admin panel | random string |
+| `JWT_SECRET` | JWT secret for Users-Permissions | random string |
+| `DEFAULT_FROM` | Sender address for notifications | `noreply@roterdorn.de` |
+| `DEFAULT_REPLYTO` | Reply-to address for notifications | `noreply@roterdorn.de` |
 
 ---
 
 ## REST API — Endpoints
 
-Strapi generiert automatisch CRUD-Endpoints für jeden Content-Type:
+Strapi automatically generates CRUD endpoints for every content type:
 
 ### Rezension
 
-| Method | Endpoint | Beschreibung |
+| Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/rezensionen` | Liste aller veröffentlichten Rezensionen |
-| `GET` | `/api/rezensionen/:documentId` | Einzelne Rezension by documentId |
-| `POST` | `/api/rezensionen` | Neue Rezension erstellen (Auth) |
-| `PUT` | `/api/rezensionen/:documentId` | Rezension aktualisieren (Auth) |
-| `DELETE` | `/api/rezensionen/:documentId` | Rezension löschen (Auth) |
+| `GET` | `/api/rezensionen` | List all published reviews |
+| `GET` | `/api/rezensionen/:documentId` | Single review by documentId |
+| `POST` | `/api/rezensionen` | Create a review (auth) |
+| `PUT` | `/api/rezensionen/:documentId` | Update a review (auth) |
+| `DELETE` | `/api/rezensionen/:documentId` | Delete a review (auth) |
 
-### Query-Parameter (Strapi v5 Filter-Syntax)
+### Query parameters (Strapi v5 filter syntax)
 
 ```
-# Filtern nach Typ
+# Filter by type
 GET /api/rezensionen?filters[type][$eq]=Film
 
-# Filtern nach Genre (Relation)
+# Filter by genre (relation)
 GET /api/rezensionen?filters[genres][slug][$eq]=science-fiction
 
-# Volltextsuche (case-insensitive)
+# Full-text search (case-insensitive)
 GET /api/rezensionen?filters[title][$containsi]=matrix
 
-# Populate (Relationen laden)
+# Populate (load relations)
 GET /api/rezensionen?populate[cover]=true&populate[autor][populate][avatar]=true
 
-# Draft-Modus (für Admin-Zugriff)
+# Draft mode (for admin access)
 GET /api/rezensionen?status=draft
 
-# Sortierung
+# Sorting
 GET /api/rezensionen?sort[0]=rating:desc&sort[1]=publishedAt:desc
 
-# Paginierung
+# Pagination
 GET /api/rezensionen?pagination[page]=1&pagination[pageSize]=12
 ```
 
-### Authentifizierung
+### Authentication
 
-Öffentliche Reads sind ohne Token möglich (konfigurierbar über Strapi-Berechtigungen). Schreiboperationen erfordern einen **Bearer Token**:
+Public reads work without a token (configurable via Strapi permissions). Write operations require a **bearer token**:
 
 ```
 Authorization: Bearer <STRAPI_API_TOKEN>
 ```
 
-Das Frontend nutzt zwei separate Tokens:
-- **Read-Token** (`STRAPI_API_TOKEN`): Schreibgeschützt, für öffentliche Datenabrufe
-- **Write-Token** (`STRAPI_WRITE_TOKEN`): Für Admin-Operationen (Erstellen, Aktualisieren, Löschen)
+The frontend uses two separate tokens:
+- **Read token** (`STRAPI_API_TOKEN`): read-only, for public data
+- **Write token** (`STRAPI_WRITE_TOKEN`): for admin operations (create, update, delete)
 
-Tokens werden in Strapi unter **Settings → API Tokens** generiert.
+Tokens are generated in Strapi under **Settings → API Tokens**.
 
 ---
 
 ## Users & Permissions Plugin
 
-Strapi's eingebautes Authentifizierungssystem wird für Nutzerregistrierung und -anmeldung verwendet.
+Strapi's built-in authentication is used for user registration and login.
 
-| Endpoint | Methode | Beschreibung |
+| Endpoint | Method | Description |
 |---|---|---|
-| `/api/auth/local/register` | POST | Neuen Nutzer registrieren |
-| `/api/auth/local` | POST | Einloggen → gibt JWT zurück |
-| `/api/users/me` | GET | Aktuellen Nutzer abrufen (Bearer Auth) |
-| `/api/users/me?populate=role` | GET | Nutzer mit Rollen-Information (für Admin-Check) |
+| `/api/auth/local/register` | POST | Register a new user |
+| `/api/auth/local` | POST | Log in → returns a JWT |
+| `/api/users/me` | GET | Fetch the current user (bearer auth) |
+| `/api/users/me?populate=role` | GET | User with role information (for the admin check) |
 
-**Nutzerfelder** (Standard):
+**User fields** (default):
 - `id`, `username`, `email`, `confirmed`, `blocked`, `createdAt`, `role`
 
-**Beziehung zu Kommentaren:** `user.id` wird beim Kommentar-Erstellen mitgespeichert. Damit können alle historischen Kommentare dem ursprünglichen Nutzer zugeordnet werden, auch wenn der Username später geändert wird.
+**Relation to comments:** `user.id` is stored when a comment is created. All past comments can therefore be assigned to the original user, even if the username changes later.
 
 ---
 
-## Docker-Konfiguration
+## Docker Configuration
 
-**`Dockerfile.dev`** — Development-Image:
+**`Dockerfile.dev`** — development image:
 
 ```dockerfile
 FROM node:20-alpine
@@ -466,7 +466,7 @@ EXPOSE 1337
 CMD ["npm", "run", "develop"]
 ```
 
-**Docker Compose Integration** (aus `docker-compose.yml` im Projektroot):
+**Docker Compose integration** (from `docker-compose.yml` in the project root):
 
 ```yaml
 strapi:
@@ -476,58 +476,58 @@ strapi:
   environment:
     DATABASE_HOST: postgres
     DATABASE_PORT: 5432
-    # ... weitere Variablen
+    # ... more variables
   volumes:
-    - ./backend:/app          # Hot Reload im Development
-    - strapi_uploads:/app/public/uploads   # Persistente Uploads
+    - ./backend:/app          # Hot reload in development
+    - strapi_uploads:/app/public/uploads   # Persistent uploads
   depends_on:
     postgres:
       condition: service_healthy
 ```
 
-**Persistentes Volume** `strapi_uploads` stellt sicher, dass hochgeladene Medien über Container-Neustarts hinaus erhalten bleiben.
+The **persistent volume** `strapi_uploads` keeps uploaded media across container restarts.
 
 ---
 
-## Sicherheitskonfiguration
+## Security Configuration
 
-### API-Berechtigungen (RBAC)
+### API permissions (RBAC)
 
-Strapi's Role-Based Access Control unterscheidet:
+Strapi's role-based access control distinguishes:
 
-| Rolle | Rechte |
+| Role | Permissions |
 |---|---|
-| **Public** | GET auf `rezension`, `genre`, `autor` (nur veröffentlicht) |
-| **Authenticated** | + POST auf `kommentar`, GET `/users/me` |
-| **Admin** | Vollzugriff auf alle Endpunkte + Admin-Panel |
+| **Public** | GET on `rezension`, `genre`, `autor` (published only) |
+| **Authenticated** | + POST on `kommentar`, GET `/users/me` |
+| **Admin** | Full access to all endpoints + admin panel |
 
-Berechtigungen werden im Admin-Panel unter **Settings → Users & Permissions → Roles** verwaltet.
+Permissions are managed in the admin panel under **Settings → Users & Permissions → Roles**.
 
-### Content-Sicherheit
+### Content security
 
-- **Rich Text:** Strapi's WYSIWYG-Editor (Lexical) erzeugt HTML-Output. Das Frontend sanitiert den HTML-Output serverseitig mit `lib/sanitize.ts` vor dem Rendern mit `dangerouslySetInnerHTML`.
-- **Datei-Uploads:** Strapi begrenzt erlaubte MIME-Typen (Standard: Bilder). Konfigurierbar über `config/plugins.ts`.
-- **Zwei API-Tokens:** Read-Token für öffentliche Abfragen, Write-Token für Admin-Mutationen — minimales Privilege-Prinzip.
+- **Rich text:** Strapi's WYSIWYG editor (Lexical) produces HTML. The frontend sanitizes it server-side with `lib/sanitize.ts` before rendering it with `dangerouslySetInnerHTML`.
+- **File uploads:** Strapi restricts the allowed MIME types (default: images). Configurable via `config/plugins.ts`.
+- **Two API tokens:** read token for public queries, write token for admin mutations — principle of least privilege.
 
 ---
 
 ## Admin Panel
 
-Das Strapi Admin Panel ist erreichbar unter:
+The Strapi admin panel is available at:
 
 ```
-http://localhost:1337/admin    (Entwicklung)
+http://localhost:1337/admin    (development)
 ```
 
-**Hauptfunktionen:**
-- Content Manager: Rezensionen erstellen, bearbeiten, veröffentlichen
-- Kommentar-Moderation: `isApproved` auf `true` setzen → löst E-Mail-Benachrichtigung aus
-- Medienverwaltung: Upload und Verwaltung von Bilddateien
-- Nutzer- und Rollenverwaltung
-- API-Token-Generierung (Read-Token + Write-Token)
-- Webhook-Konfiguration (für Frontend-Revalidierung)
-- E-Mail-Provider-Konfiguration (für Kommentar-Benachrichtigungen)
+**Main functions:**
+- Content Manager: create, edit and publish reviews
+- Comment moderation: set `isApproved` to `true` → triggers the email notification
+- Media library: upload and manage images
+- User and role management
+- API token generation (read token + write token)
+- Webhook configuration (for frontend revalidation)
+- Email provider configuration (for comment notifications)
 
-**Webhook für Cache-Revalidierung:**
+**Webhook for cache revalidation:**
 
-Im Admin Panel unter **Settings → Webhooks** einen Webhook auf `POST http://frontend:3000/api/revalidate` mit dem konfigurierten `REVALIDATION_SECRET` einrichten. Dieser wird bei jedem Publish/Unpublish einer Rezension ausgelöst.
+In the admin panel under **Settings → Webhooks**, set up a webhook to `POST http://frontend:3000/api/revalidate` with the configured `REVALIDATION_SECRET`. It fires on every publish/unpublish of a review.

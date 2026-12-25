@@ -13,5 +13,5 @@ COPY . .
 
 EXPOSE 3000
 
-# Run in development mode (Turbopack is default in Next.js 15)
+# Run in development mode (Turbopack is default in Next.js 16)
 CMD ["npm", "run", "dev"]

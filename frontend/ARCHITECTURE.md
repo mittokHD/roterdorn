@@ -1,45 +1,45 @@
-# Frontend — Architektur & Dokumentation
+# Frontend — Architecture & Documentation
 
-**Framework:** Next.js 15 (App Router)  
-**Sprache:** TypeScript 5 (strict mode)  
+**Framework:** Next.js 16 (App Router)  
+**Language:** TypeScript 5 (strict mode)  
 **Styling:** Tailwind CSS 4 + CSS Custom Properties  
 **Runtime:** React 19  
 
 ---
 
-## Ordnerstruktur
+## Folder Structure
 
 ```
 frontend/
 ├── app/                        # Next.js App Router
-│   ├── (main)/                 # Route-Gruppe mit gemeinsamem Layout
-│   │   ├── layout.tsx          # Header + Footer Wrapper
-│   │   ├── page.tsx            # Startseite (/)
-│   │   ├── loading.tsx         # Globaler Ladezustand
-│   │   ├── [type]/             # Dynamische Kategorie-Route (/buch, /film, …)
-│   │   │   ├── page.tsx        # Kategorieübersicht
+│   ├── (main)/                 # Route group with shared layout
+│   │   ├── layout.tsx          # Header + footer wrapper
+│   │   ├── page.tsx            # Home page (/)
+│   │   ├── loading.tsx         # Global loading state
+│   │   ├── [type]/             # Dynamic category route (/buch, /film, …)
+│   │   │   ├── page.tsx        # Category overview
 │   │   │   ├── loading.tsx
-│   │   │   └── [slug]/page.tsx # Rezensions-Detailseite
+│   │   │   └── [slug]/page.tsx # Review detail page
 │   │   │
-│   │   ├── admin/              # Admin-Bereich (erfordert isAdmin)
-│   │   │   ├── page.tsx        # Admin-Dashboard
+│   │   ├── admin/              # Admin area (requires isAdmin)
+│   │   │   ├── page.tsx        # Admin dashboard
 │   │   │   ├── beitraege/
-│   │   │   │   ├── page.tsx    # Beitragsliste
+│   │   │   │   ├── page.tsx    # Post list
 │   │   │   │   ├── neu/page.tsx
 │   │   │   │   └── [documentId]/bearbeiten/page.tsx
-│   │   │   └── crosspost/page.tsx  # Social-Media-Crosspost-Tool
+│   │   │   └── crosspost/page.tsx  # Social media crosspost tool
 │   │   │
-│   │   ├── artikel/            # Redaktionelle Artikel (Legacy-Daten)
+│   │   ├── artikel/            # Editorial articles (legacy data)
 │   │   │   ├── page.tsx
 │   │   │   └── [slug]/page.tsx
-│   │   ├── neuigkeiten/        # Neuigkeiten (Legacy-Daten)
+│   │   ├── neuigkeiten/        # News (legacy data)
 │   │   │   ├── page.tsx
 │   │   │   └── [slug]/page.tsx
-│   │   ├── interview/          # Interviews (Legacy-Daten)
+│   │   ├── interview/          # Interviews (legacy data)
 │   │   │   ├── page.tsx
 │   │   │   └── [slug]/page.tsx
 │   │   │
-│   │   ├── # Taxonomie-Seiten (alle über LegacyTaxonomyPage gerendert)
+│   │   ├── # Taxonomy pages (all rendered via LegacyTaxonomyPage)
 │   │   ├── buchautor/[term]/    buchgenre/[term]/   buchkategorie/[term]/
 │   │   ├── buchsprecher/[term]/ buchverlag/[term]/  darsteller/[term]/
 │   │   ├── filmgenre/[term]/    filmkategorie/[term]/ filmstudio/[term]/
@@ -49,22 +49,22 @@ frontend/
 │   │   ├── spielentwickler/[term]/ spielgenre/[term]/ spielkategorie/[term]/
 │   │   └── zeichner/[term]/
 │   │
-│   │   ├── suche/page.tsx          # Volltextsuche
-│   │   ├── login/page.tsx          # Anmeldung
+│   │   ├── suche/page.tsx          # Full-text search
+│   │   ├── login/page.tsx          # Login
 │   │   ├── registrieren/page.tsx
-│   │   ├── profil/page.tsx         # Benutzerprofil + Kommentarhistorie
+│   │   ├── profil/page.tsx         # User profile + comment history
 │   │   ├── datenschutz/page.tsx
 │   │   ├── impressum/page.tsx
 │   │   └── ueber-uns/page.tsx
 │   │
-│   ├── api/                        # Next.js API Routes (Proxy zu Strapi)
+│   ├── api/                        # Next.js API routes (proxy to Strapi)
 │   │   ├── auth/
 │   │   │   ├── login/route.ts
 │   │   │   ├── register/route.ts
 │   │   │   ├── me/route.ts
 │   │   │   └── logout/route.ts
 │   │   ├── admin/
-│   │   │   ├── rezensionen/route.ts          # POST: neue Rezension
+│   │   │   ├── rezensionen/route.ts          # POST: new review
 │   │   │   └── rezensionen/[documentId]/route.ts  # PUT/DELETE
 │   │   │   └── crosspost/route.ts
 │   │   ├── comments/route.ts
@@ -72,49 +72,49 @@ frontend/
 │   │   ├── search/route.ts
 │   │   └── revalidate/route.ts
 │   │
-│   ├── layout.tsx              # Root Layout (HTML, AuthProvider, ThemeProvider)
-│   ├── error.tsx               # Fehler-Boundary (Client Component)
-│   ├── not-found.tsx           # 404-Seite
+│   ├── layout.tsx              # Root layout (HTML, AuthProvider, ThemeProvider)
+│   ├── error.tsx               # Error boundary (client component)
+│   ├── not-found.tsx           # 404 page
 │   ├── robots.ts               # SEO robots.txt
-│   ├── sitemap.ts              # Dynamische sitemap.xml
-│   └── globals.css             # Design-System CSS-Variablen + Animationen
+│   ├── sitemap.ts              # Dynamic sitemap.xml
+│   └── globals.css             # Design system CSS variables + animations
 │
-├── components/                 # Wiederverwendbare UI-Komponenten
-│   ├── layout/                 # Strukturkomponenten
+├── components/                 # Reusable UI components
+│   ├── layout/                 # Structural components
 │   │   ├── Header.tsx
 │   │   ├── Footer.tsx
 │   │   ├── HeaderAuth.tsx
 │   │   ├── NavLink.tsx
 │   │   ├── MobileMenu.tsx
-│   │   └── StaticContentPage.tsx  # Wrapper für statische Inhaltsseiten
-│   ├── home/                   # Startseiten-Sektionen
+│   │   └── StaticContentPage.tsx  # Wrapper for static content pages
+│   ├── home/                   # Home page sections
 │   │   ├── HeroSection.tsx
 │   │   ├── CategoriesSection.tsx
 │   │   ├── LatestReviewsSection.tsx
 │   │   └── LatestCommentsSection.tsx
-│   ├── reviews/                # Rezensions-Anzeigekomponenten
+│   ├── reviews/                # Review display components
 │   │   ├── ReviewCard.tsx
 │   │   ├── FilterBar.tsx
 │   │   ├── DetailSection.tsx
 │   │   ├── SimilarReviews.tsx
 │   │   └── AffiliateLinksBox.tsx
-│   ├── comments/               # Kommentarsystem
+│   ├── comments/               # Comment system
 │   │   ├── CommentSection.tsx
 │   │   ├── CommentForm.tsx
 │   │   └── CommentGate.tsx
-│   ├── admin/                  # Admin-Bereich-Komponenten
+│   ├── admin/                  # Admin area components
 │   │   ├── AdminReviewList.tsx
 │   │   ├── ReviewEditorForm.tsx
 │   │   ├── CrosspostPanel.tsx
 │   │   └── AdminAccessState.tsx
-│   ├── editorial/              # Legacy-Redaktionsinhalt
+│   ├── editorial/              # Legacy editorial content
 │   │   ├── LegacyEditorialArchive.tsx
 │   │   └── LegacyEditorialDetail.tsx
 │   ├── music/
-│   │   └── MusicTaxonomyDirectory.tsx  # Musik-Taxonomie-Listen (Label, Musiker, Genre)
+│   │   └── MusicTaxonomyDirectory.tsx  # Music taxonomy lists (label, musician, genre)
 │   ├── taxonomy/
-│   │   └── LegacyTaxonomyPage.tsx      # Generischer Taxonomie-Seiten-Renderer
-│   └── ui/                     # Primitive UI-Elemente
+│   │   └── LegacyTaxonomyPage.tsx      # Generic taxonomy page renderer
+│   └── ui/                     # UI primitives
 │       ├── Icons.tsx
 │       ├── RatingBadge.tsx
 │       ├── TypeBadge.tsx
@@ -122,46 +122,46 @@ frontend/
 │       ├── ReadingProgress.tsx
 │       └── ThemeToggle.tsx
 │
-├── contexts/                   # React Context Provider
+├── contexts/                   # React context providers
 │   ├── AuthContext.tsx
 │   └── ThemeContext.tsx
 │
-├── hooks/                      # Custom React Hooks
-│   ├── useCommentSubmit.ts     # Kapselt Kommentar-Submission-Logik
-│   └── useFormSubmit.ts        # Generischer Form-Submission-Hook
+├── hooks/                      # Custom React hooks
+│   ├── useCommentSubmit.ts     # Encapsulates comment submission logic
+│   └── useFormSubmit.ts        # Generic form submission hook
 │
-├── lib/                        # Utilities & Datenzugriff
-│   ├── types.ts                # TypeScript-Typdefinitionen
-│   ├── config.ts               # Umgebungsvariablen (Single Source of Truth)
-│   ├── constants.ts            # TYPE_META, NAV_ITEMS, Kategorie-Konfiguration
-│   ├── strapi.ts               # Strapi API-Client (Server-seitig)
-│   ├── admin-auth.ts           # Admin-Authentifizierungshelfer
-│   ├── admin-reviews.ts        # Admin-Rezensions-CRUD (Server Actions / API)
-│   ├── admin-review-fields.ts  # Feldkonfiguration je Rezensionstyp
-│   ├── schemas.ts              # Input-Validierung für API-Routes
-│   ├── sanitize.ts             # Server-seitiger HTML-Sanitizer
-│   ├── review-html.ts          # HTML-Nachbearbeitung (YouTube-Embeds, WP-Captions)
-│   ├── rateLimit.ts            # In-Memory-Rate-Limiter für API-Routes
-│   ├── utils.ts                # Reine Utility-Funktionen
-│   ├── static-page-content.ts  # Inhalte für statische Seiten (Impressum etc.)
-│   ├── legacy-editorial.generated.ts    # Statische Legacy-Redaktionsdaten
+├── lib/                        # Utilities & data access
+│   ├── types.ts                # TypeScript type definitions
+│   ├── config.ts               # Environment variables (single source of truth)
+│   ├── constants.ts            # TYPE_META, NAV_ITEMS, category configuration
+│   ├── strapi.ts               # Strapi API client (server-side)
+│   ├── admin-auth.ts           # Admin authentication helpers
+│   ├── admin-reviews.ts        # Admin review CRUD (server actions / API)
+│   ├── admin-review-fields.ts  # Field configuration per review type
+│   ├── schemas.ts              # Input validation for API routes
+│   ├── sanitize.ts             # Server-side HTML sanitizer
+│   ├── review-html.ts          # HTML post-processing (YouTube embeds, WP captions)
+│   ├── rateLimit.ts            # In-memory rate limiter for API routes
+│   ├── utils.ts                # Pure utility functions
+│   ├── static-page-content.ts  # Content of static pages (imprint etc.)
+│   ├── legacy-editorial.generated.ts    # Static legacy editorial data
 │   ├── legacy-review-aliases.generated.ts
 │   ├── legacy-review-details.generated.ts
 │   └── music-taxonomies.generated.ts
 │
-├── __tests__/                  # Vitest Unit-Tests
+├── __tests__/                  # Vitest unit tests
 │   ├── schemas.test.ts
 │   ├── utils.test.ts
 │   └── useFormSubmit.test.ts
 │
-└── e2e/                        # Playwright End-to-End-Tests
+└── e2e/                        # Playwright end-to-end tests
     ├── auth.spec.ts
     └── comments.spec.ts
 ```
 
 ---
 
-## Schichtenmodell
+## Layer Model
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -180,30 +180,30 @@ frontend/
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Regel:** Datenabruf findet ausschließlich in `lib/strapi.ts` (Server-seitig) oder `app/api/` (API-Routes) statt. Komponenten rufen nie direkt `fetch()` auf.
+**Rule:** data is fetched only in `lib/strapi.ts` (server-side) or `app/api/` (API routes). Components never call `fetch()` directly.
 
 ---
 
-## lib/ — Utility- & Datenschicht
+## lib/ — Utility & Data Layer
 
 ### `lib/types.ts`
 
-Zentrale TypeScript-Typdefinitionen für alle Strapi-API-Antworten.
+Central TypeScript type definitions for all Strapi API responses.
 
-Strapi v5 gibt Entitäten **flach** zurück (kein `attributes`-Wrapper mehr):
+Strapi v5 returns entities **flat** (no `attributes` wrapper anymore):
 
 ```ts
-// Strapi v5 Response-Wrapper
+// Strapi v5 response wrappers
 interface StrapiResponse<T>       { data: T[]; meta: { pagination: StrapiPagination } }
 interface StrapiSingleResponse<T> { data: T; meta: Record<string, never> }
 
-// Haupt-Content-Typen
+// Main content types
 interface Rezension {
   id:             number;
-  documentId:     string;          // Strapi v5 stabile ID über Versionen hinweg
+  documentId:     string;          // Strapi v5 ID, stable across versions
   title:          string;
   slug:           string;
-  content:        string;          // HTML (Rich Text aus Strapi)
+  content:        string;          // HTML (rich text from Strapi)
   rating:         number | null;   // 0–10
   type:           RezensionType;   // 'Buch' | 'Film' | 'Musik' | 'Spiel' | 'Event'
   cover:          StrapiMedia | null;
@@ -211,12 +211,12 @@ interface Rezension {
   genres:         Genre[];
   kommentare:     Kommentar[];
   details:        DetailComponent[];      // Dynamic Zone
-  extraDetails?:  AdminExtraDetailRow[] | null;  // JSON: erweiterbare Metadaten
-  affiliateLinks?: AdminAffiliateLink[] | null;  // JSON: Affiliate-Links
+  extraDetails?:  AdminExtraDetailRow[] | null;  // JSON: extensible metadata
+  affiliateLinks?: AdminAffiliateLink[] | null;  // JSON: affiliate links
   publishedAt:    string | null;
 }
 
-// Admin-spezifische Typen
+// Admin-specific types
 interface AdminExtraDetailRow {
   label: string;
   values: Array<{ label: string; href?: string; slug?: string }>;
@@ -225,10 +225,10 @@ interface AdminExtraDetailRow {
 interface AdminAffiliateLink {
   label: string;
   url: string;
-  provider?: string;  // z. B. "Amazon"
+  provider?: string;  // e.g. "Amazon"
 }
 
-// Discriminated Union für Dynamic Zone
+// Discriminated union for the Dynamic Zone
 type DetailComponent =
   | BookDetails   // __component: 'details.book-details'
   | MovieDetails  // __component: 'details.movie-details'
@@ -237,50 +237,50 @@ type DetailComponent =
   | EventDetails; // __component: 'details.event-details'
 ```
 
-**Abgeleitete Hilfsmappings** (re-exportiert aus `constants.ts`):
+**Derived helper mappings** (re-exported from `constants.ts`):
 
 ```ts
-export const TYPE_SLUG_MAP:    Record<string, RezensionType>   // slug → Type
-export const TYPE_REVERSE_MAP: Record<RezensionType, string>   // Type → slug
-export const TYPE_LABELS:      Record<RezensionType, string>   // Type → labelPlural
+export const TYPE_SLUG_MAP:    Record<string, RezensionType>   // slug → type
+export const TYPE_REVERSE_MAP: Record<RezensionType, string>   // type → slug
+export const TYPE_LABELS:      Record<RezensionType, string>   // type → labelPlural
 ```
 
 ### `lib/config.ts`
 
-Single Source of Truth für Umgebungsvariablen. Kein direktes `process.env` in Komponenten oder Pages.
+Single source of truth for environment variables. No direct `process.env` in components or pages.
 
 ```ts
 export const STRAPI_INTERNAL_URL = process.env.STRAPI_INTERNAL_URL || process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337';
 export const STRAPI_PUBLIC_URL   = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337';
-export const STRAPI_API_TOKEN    = process.env.STRAPI_API_TOKEN;         // Read-only Token
-export const STRAPI_WRITE_TOKEN  = process.env.STRAPI_WRITE_TOKEN;       // Write-Token (Admin)
+export const STRAPI_API_TOKEN    = process.env.STRAPI_API_TOKEN;         // Read-only token
+export const STRAPI_WRITE_TOKEN  = process.env.STRAPI_WRITE_TOKEN;       // Write token (admin)
 export const REVALIDATION_SECRET = process.env.REVALIDATION_SECRET;
 export const SITE_URL            = process.env.NEXT_PUBLIC_SITE_URL || 'https://roterdorn.de';
 ```
 
-| Variable | Verwendung | Scope |
+| Variable | Usage | Scope |
 |---|---|---|
-| `NEXT_PUBLIC_STRAPI_URL` | Öffentliche URL für Mediendateien | Browser + Server |
-| `STRAPI_INTERNAL_URL` | Docker-interner API-Aufruf | Server only |
-| `STRAPI_API_TOKEN` | Read-only Strapi REST-API Bearer Token | Server only |
-| `STRAPI_WRITE_TOKEN` | Strapi Write-Token für Admin-Operationen | Server only |
-| `REVALIDATION_SECRET` | Webhook-Geheimnis für Cache-Invalidierung | Server only |
-| `NEXT_PUBLIC_SITE_URL` | Kanonische Site-URL für SEO | Browser + Server |
-| `ADMIN_CROSSPOST_EMAILS` | Kommagetrennte E-Mails mit Admin-Zugriff | Server only |
+| `NEXT_PUBLIC_STRAPI_URL` | Public URL for media files | Browser + server |
+| `STRAPI_INTERNAL_URL` | Docker-internal API calls | Server only |
+| `STRAPI_API_TOKEN` | Read-only Strapi REST API bearer token | Server only |
+| `STRAPI_WRITE_TOKEN` | Strapi write token for admin operations | Server only |
+| `REVALIDATION_SECRET` | Webhook secret for cache invalidation | Server only |
+| `NEXT_PUBLIC_SITE_URL` | Canonical site URL for SEO | Browser + server |
+| `ADMIN_CROSSPOST_EMAILS` | Comma-separated emails with admin access | Server only |
 
 ### `lib/constants.ts`
 
-Definiert `TYPE_META` als zentrales Konfigurations-Objekt für alle Rezensionstypen sowie die gesamte Navigation.
+Defines `TYPE_META` as the central configuration object for all review types, plus the whole navigation.
 
 ```ts
 export interface TypeMeta {
   type:        RezensionType;
-  slug:        string;        // URL-Segment (z. B. "buch")
-  label:       string;        // Singular (z. B. "Buch")
-  labelPlural: string;        // Plural  (z. B. "Bücher")
+  slug:        string;        // URL segment (e.g. "buch")
+  label:       string;        // Singular (e.g. "Buch")
+  labelPlural: string;        // Plural   (e.g. "Bücher")
   icon:        string;        // Emoji
-  description: string;        // Kurzbeschreibung für Kategorie-Cards
-  className:   string;        // Tailwind-Klassen für Farb-Codierung
+  description: string;        // Short description for category cards
+  className:   string;        // Tailwind classes for color coding
 }
 
 export const TYPE_META: Record<RezensionType, TypeMeta> = {
@@ -292,24 +292,24 @@ export const TYPE_META: Record<RezensionType, TypeMeta> = {
 };
 
 export const ALL_TYPES:          RezensionType[]                        // ['Buch', 'Film', ...]
-export const TYPE_SUBCATEGORIES: Partial<Record<RezensionType, string[]>> // Subkategorien je Typ
-export const CATEGORY_NAV_ITEMS: NavItem[]                              // Haupt-Navigationspunkte
-export const EDITORIAL_NAV_ITEMS: NavItem[]                             // Neuigkeiten, Artikel, Interviews
-export const NAV_ITEMS:          NavItem[]                              // Alle Nav-Items kombiniert
+export const TYPE_SUBCATEGORIES: Partial<Record<RezensionType, string[]>> // Subcategories per type
+export const CATEGORY_NAV_ITEMS: NavItem[]                              // Main navigation items
+export const EDITORIAL_NAV_ITEMS: NavItem[]                             // News, articles, interviews
+export const NAV_ITEMS:          NavItem[]                              // All nav items combined
 ```
 
-**Neue Kategorie hinzufügen:** Nur `TYPE_META` und `ALL_TYPES` erweitern — Navigation, Badges und Filter werden automatisch aktualisiert.
+**Adding a new category:** only extend `TYPE_META` and `ALL_TYPES` — navigation, badges and filters update automatically.
 
 ### `lib/strapi.ts`
 
-Strapi API-Client mit Query-Builder-Pattern und Next.js ISR-Integration.
+Strapi API client with a query builder pattern and Next.js ISR integration.
 
 ```ts
-// Auth-Header-Helfer (exportiert, damit API-Routes sie importieren können)
-export function getStrapiReadHeaders():  HeadersInit  // verwendet STRAPI_API_TOKEN
-export function getStrapiWriteHeaders(): HeadersInit  // verwendet STRAPI_WRITE_TOKEN
+// Auth header helpers (exported so API routes can import them)
+export function getStrapiReadHeaders():  HeadersInit  // uses STRAPI_API_TOKEN
+export function getStrapiWriteHeaders(): HeadersInit  // uses STRAPI_WRITE_TOKEN
 
-// Standardisiertes Populate-Objekt
+// Standard populate object
 const REZENSION_POPULATE = {
   cover: true,
   autor: { avatar: true },
@@ -318,7 +318,7 @@ const REZENSION_POPULATE = {
   details: true,
 };
 
-// Datenabruf-Funktionen
+// Data fetching functions
 export async function getRezensionen(params?)                              : Promise<StrapiResponse<Rezension>>
 export async function getRezensionenByType(type, params?)                  : Promise<StrapiResponse<Rezension>>
 export async function getRezensionBySlug(slug)                             : Promise<StrapiSingleResponse<Rezension[]>>
@@ -329,25 +329,25 @@ export async function getLatestApprovedComments(limit?)                    : Pro
 export function      getStrapiMediaUrl(url?)                               : string
 ```
 
-**Cache-Tags** ermöglichen On-Demand-Revalidierung:
+**Cache tags** enable on-demand revalidation:
 
 ```ts
-// Jeder Datenabruf erhält Cache-Tags
+// Every fetch gets cache tags
 next: { tags: ['rezensionen'], revalidate: 3600 }
 
-// Webhook unter /api/revalidate invalidiert gezielt
+// The webhook at /api/revalidate invalidates selectively
 revalidateTag('rezensionen');
 ```
 
 ### `lib/admin-auth.ts`
 
-Authentifizierung für den Admin-Bereich. Liest das `auth_token`-Cookie und ruft `/api/users/me?populate=role` auf Strapi auf.
+Authentication for the admin area. Reads the `auth_token` cookie and calls `/api/users/me?populate=role` on Strapi.
 
 ```ts
 interface AdminAuthUser {
   id: number; username: string; email: string;
   role?: StrapiRole | null;
-  isAdmin: boolean;   // true wenn E-Mail in ADMIN_CROSSPOST_EMAILS oder Rolle "admin"
+  isAdmin: boolean;   // true if email is in ADMIN_CROSSPOST_EMAILS or role is "admin"
 }
 
 export async function getCurrentUserForAdmin(): Promise<AdminAuthUser | null>
@@ -356,7 +356,7 @@ export function isAdminUser(user): boolean
 
 ### `lib/admin-reviews.ts`
 
-Server-seitige Admin-CRUD-Logik für Rezensionen. Wird von API-Routes aufgerufen.
+Server-side admin CRUD logic for reviews. Called by API routes.
 
 ```ts
 export async function getAdminRezensionen(): Promise<AdminReviewSummary[]>
@@ -366,20 +366,20 @@ export function slugify(value: string): string
 export function createExcerpt(html?: string): string
 ```
 
-`saveAdminRezension` führt folgende Schritte durch:
-1. Eingabe validieren und slugifizieren
-2. Genres per Namen suchen oder neu anlegen (`getOrCreateGenreIds`)
-3. Autor per Namen suchen oder neu anlegen (`getOrCreateAutorId`)
-4. Cover und Crosspost-Bild hochladen (`uploadCoverIfPresent`)
-5. Details-Payload und `extraDetails`-JSON bauen
-6. Affiliate-Links parsen
-7. Rezension per PUT/POST an Strapi schicken
-8. ISR-Cache invalidieren (`revalidateTag` + `revalidatePath`)
-9. Crosspost-Daten zurückgeben
+`saveAdminRezension` performs these steps:
+1. Validate and slugify the input
+2. Find genres by name or create them (`getOrCreateGenreIds`)
+3. Find the author by name or create it (`getOrCreateAutorId`)
+4. Upload cover and crosspost image (`uploadCoverIfPresent`)
+5. Build the details payload and `extraDetails` JSON
+6. Parse affiliate links
+7. Send the review to Strapi via PUT/POST
+8. Invalidate the ISR cache (`revalidateTag` + `revalidatePath`)
+9. Return the crosspost data
 
 ### `lib/admin-review-fields.ts`
 
-Definiert `DETAIL_FIELDS` — die typ-spezifischen Formularfelder für den Review-Editor. Felder mit `mapsToComponent: true` werden zusätzlich in die Strapi Dynamic Zone geschrieben.
+Defines `DETAIL_FIELDS` — the type-specific form fields of the review editor. Fields with `mapsToComponent: true` are additionally written to the Strapi Dynamic Zone.
 
 ```ts
 export const DETAIL_FIELDS: Record<RezensionType, AdminDetailField[]> = {
@@ -393,47 +393,47 @@ export const DETAIL_FIELDS: Record<RezensionType, AdminDetailField[]> = {
 
 ### `lib/schemas.ts`
 
-Zentrale Input-Validierung für API-Routes. Gibt typisierte `ParseResult<T>`-Objekte zurück.
+Central input validation for API routes. Returns typed `ParseResult<T>` objects.
 
 ```ts
-export function parseComment(body):   ParseResult<CommentInput>   // text, rezensionId, website (Honeypot)
+export function parseComment(body):   ParseResult<CommentInput>   // text, rezensionId, website (honeypot)
 export function parseLogin(body):     ParseResult<LoginInput>     // identifier, password
 export function parseRegister(body):  ParseResult<RegisterInput>  // username, email, password
 ```
 
 ### `lib/sanitize.ts`
 
-Server-seitiger Regex-basierter HTML-Sanitizer. Entfernt `<script>`, `<style>`, Inline-Event-Handler, `javascript:`-Protokolle und gefährliche Elemente aus CMS-Inhalten.
+Server-side, regex-based HTML sanitizer. Removes `<script>`, `<style>`, inline event handlers, `javascript:` protocols and dangerous elements from CMS content.
 
 ### `lib/review-html.ts`
 
-Nachbearbeitungsschicht für Rezensions-HTML:
-- Wandelt YouTube-URLs in datenschutzfreundliche `youtube-nocookie.com`-Embeds um
-- Normalisiert WordPress-`[caption]`-Shortcodes in semantisches `<figure>`/`<figcaption>`-HTML
+Post-processing layer for review HTML:
+- Converts YouTube URLs into privacy-friendly `youtube-nocookie.com` embeds
+- Normalizes WordPress `[caption]` shortcodes into semantic `<figure>`/`<figcaption>` HTML
 
 ### `lib/rateLimit.ts`
 
-In-Memory-Rate-Limiter für API-Routes (z. B. Kommentare). Standard: 5 Requests pro Minute pro IP. Für Multi-Instance-Deployments durch Redis ersetzen.
+In-memory rate limiter for API routes (e.g. comments). Default: 5 requests per minute per IP. Replace with Redis for multi-instance deployments.
 
 ### `lib/utils.ts`
 
-Reine Utility-Funktionen ohne Seiteneffekte.
+Pure utility functions without side effects.
 
 ```ts
 export function formatDate(dateString: string): string         // "15. März 2024"
-export function readingTime(content: string): number           // Minuten (200 Wörter/min)
-export function buildStrapiImageUrl(path: string): string      // Vollständige Media-URL
+export function readingTime(content: string): number           // Minutes (200 words/min)
+export function buildStrapiImageUrl(path: string): string      // Full media URL
 export function getRatingLabel(rating: number): string         // "Sehr gut" etc.
 export function truncate(text: string, maxLength: number): string
 ```
 
 ---
 
-## app/ — Routing-Schicht
+## app/ — Routing Layer
 
-### Seitenkomponenten (Server Components)
+### Page components (Server Components)
 
-Alle Seitenkomponenten in `app/(main)/` sind **async Server Components**. Sie rufen Daten ab und übergeben sie als Props an Client-Komponenten.
+All page components in `app/(main)/` are **async Server Components**. They fetch data and pass it to client components as props.
 
 ```tsx
 // app/(main)/[type]/page.tsx
@@ -455,83 +455,83 @@ export default async function Page({ params, searchParams }: Props) {
 }
 ```
 
-### API Routes (Next.js Route Handlers)
+### API Routes (Next.js route handlers)
 
-API Routes dienen als **Proxy-Schicht** zwischen Browser und Strapi. Sie:
-- Validieren Eingaben (`lib/schemas.ts`)
-- Setzen Auth-Header (Bearer Token)
-- Verwalten Session-Cookies (httpOnly)
-- Verbergen die interne Strapi-URL vor dem Browser
-- Wenden Rate-Limiting an (Kommentare)
+API routes are the **proxy layer** between browser and Strapi. They:
+- Validate input (`lib/schemas.ts`)
+- Set auth headers (bearer token)
+- Manage session cookies (httpOnly)
+- Hide the internal Strapi URL from the browser
+- Apply rate limiting (comments)
 
 ```
-GET  /api/auth/me                           → Strapi /users/me (via Cookie-Token)
-POST /api/auth/login                        → Strapi /auth/local → setzt session Cookie
+GET  /api/auth/me                           → Strapi /users/me (via cookie token)
+POST /api/auth/login                        → Strapi /auth/local → sets session cookie
 POST /api/auth/register                     → Strapi /auth/local/register
-POST /api/auth/logout                       → löscht session Cookie
+POST /api/auth/logout                       → deletes session cookie
 POST /api/comments                          → Strapi /kommentare (requires auth + rate limit)
 GET  /api/profile/comments                  → Strapi /kommentare?filters[user]=...
 GET  /api/search                            → Strapi /rezensionen?filters[title][$containsi]=...
-POST /api/revalidate                        → revalidateTag('rezensionen') (Webhook)
-GET  /api/admin/rezensionen                 → Admin-Liste (requires isAdmin)
-POST /api/admin/rezensionen                 → Neue Rezension (requires isAdmin)
-PUT  /api/admin/rezensionen/[documentId]    → Rezension aktualisieren (requires isAdmin)
-DELETE /api/admin/rezensionen/[documentId]  → Rezension löschen (requires isAdmin)
-POST /api/admin/crosspost                   → Crosspost-Daten aufbereiten (requires isAdmin)
+POST /api/revalidate                        → revalidateTag('rezensionen') (webhook)
+GET  /api/admin/rezensionen                 → Admin list (requires isAdmin)
+POST /api/admin/rezensionen                 → New review (requires isAdmin)
+PUT  /api/admin/rezensionen/[documentId]    → Update review (requires isAdmin)
+DELETE /api/admin/rezensionen/[documentId]  → Delete review (requires isAdmin)
+POST /api/admin/crosspost                   → Prepare crosspost data (requires isAdmin)
 ```
 
-### Admin-Bereich
+### Admin area
 
-Der Admin-Bereich unter `app/(main)/admin/` ermöglicht angemeldeten Administratoren:
-- Rezensionen erstellen und bearbeiten (`ReviewEditorForm`)
-- Alle Beiträge auflisten und den Status (Entwurf/Veröffentlicht) sehen
-- Social-Media-Crossposts vorbereiten (`CrosspostPanel`)
+The admin area under `app/(main)/admin/` lets logged-in administrators:
+- Create and edit reviews (`ReviewEditorForm`)
+- List all posts and see their status (draft/published)
+- Prepare social media crossposts (`CrosspostPanel`)
 
-Zugangsprüfung erfolgt serverseitig über `lib/admin-auth.ts` (`getCurrentUserForAdmin`). Der `isAdmin`-Flag wird anhand der E-Mail-Adresse (Umgebungsvariable `ADMIN_CROSSPOST_EMAILS`) oder der Strapi-Rolle geprüft.
+Access is checked server-side via `lib/admin-auth.ts` (`getCurrentUserForAdmin`). The `isAdmin` flag is determined by the email address (environment variable `ADMIN_CROSSPOST_EMAILS`) or the Strapi role.
 
-### Legacy-Redaktionsinhalte
+### Legacy editorial content
 
-Neuigkeiten, Artikel und Interviews stammen aus einem statisch generierten Datensatz (`lib/legacy-editorial.generated.ts`). Die Komponenten `LegacyEditorialArchive` und `LegacyEditorialDetail` rendern diese Daten ohne Strapi-API-Aufruf.
+News, articles and interviews come from a statically generated dataset (`lib/legacy-editorial.generated.ts`). The components `LegacyEditorialArchive` and `LegacyEditorialDetail` render this data without a Strapi API call.
 
-### Taxonomie-Seiten
+### Taxonomy pages
 
-Die Taxonomie-Seiten (z. B. `/buchautor/[term]`, `/filmgenre/[term]`) werden über `LegacyTaxonomyPage` gerendert und listen Rezensionen aus den Legacy-Daten (`lib/music-taxonomies.generated.ts`, etc.) nach dem jeweiligen Term gefiltert.
+The taxonomy pages (e.g. `/buchautor/[term]`, `/filmgenre/[term]`) are rendered via `LegacyTaxonomyPage` and list reviews from the legacy data (`lib/music-taxonomies.generated.ts`, etc.) filtered by the respective term.
 
 ---
 
-## components/ — UI-Schicht
+## components/ — UI Layer
 
-### Layout-Komponenten
+### Layout components
 
-**`Header.tsx`** — Orchestrator-Komponente  
-Koordiniert Navigation, Auth-Status und mobiles Menü. Hält `mobileMenuOpen`-State.
+**`Header.tsx`** — orchestrator component  
+Coordinates navigation, auth status and the mobile menu. Holds the `mobileMenuOpen` state.
 
 ```
 Header
-├── NavLink[]          (Desktop-Navigation)
-├── HeaderAuth         (Desktop: Login-Button oder User-Menü)
-└── MobileMenu         (Drawer, erhält onClose-Callback)
-    └── NavLink[]      (Mobile-Variante via `mobile`-Prop)
+├── NavLink[]          (desktop navigation)
+├── HeaderAuth         (desktop: login button or user menu)
+└── MobileMenu         (drawer, receives onClose callback)
+    └── NavLink[]      (mobile variant via `mobile` prop)
 ```
 
-**`StaticContentPage.tsx`** — Wrapper für statische Inhaltsseiten (Impressum, Datenschutz, Über uns).
+**`StaticContentPage.tsx`** — wrapper for static content pages (imprint, privacy policy, about us).
 
-### Review-Komponenten
+### Review components
 
-**`ReviewCard.tsx`** — Wiederverwendet auf 4 Seiten (Home, Kategorie, Suche, Profil):
+**`ReviewCard.tsx`** — reused on 4 pages (home, category, search, profile):
 
 ```tsx
 interface ReviewCardProps {
   rezension: Rezension;
-  showType?: boolean;  // zeigt TypeBadge (default: false auf Kategorieseiten)
+  showType?: boolean;  // shows TypeBadge (default: false on category pages)
 }
 ```
 
-**`FilterBar.tsx`** — Kontrolliert Sortierung und Genre-Filterung:
-- Navigiert mit `router.push()` + URL-Params (keine lokale State-Mutation)
-- Filterlogik liegt in der Server Component (URL-Params → `getRezensionenByType`)
+**`FilterBar.tsx`** — controls sorting and genre filtering:
+- Navigates with `router.push()` + URL params (no local state mutation)
+- The filter logic lives in the Server Component (URL params → `getRezensionenByType`)
 
-**`DetailSection.tsx`** — Rendert typ-spezifische Metadaten aus der Dynamic Zone:
+**`DetailSection.tsx`** — renders type-specific metadata from the Dynamic Zone:
 
 ```tsx
 const DETAIL_RENDERERS = {
@@ -541,50 +541,50 @@ const DETAIL_RENDERERS = {
 };
 ```
 
-**`AffiliateLinksBox.tsx`** — Zeigt Affiliate-Links aus `rezension.affiliateLinks` an.
+**`AffiliateLinksBox.tsx`** — displays affiliate links from `rezension.affiliateLinks`.
 
-### Admin-Komponenten
+### Admin components
 
-**`ReviewEditorForm.tsx`** — Vollständiges Formular für Rezensionserstellung und -bearbeitung:
-- Typ-abhängige Felder aus `DETAIL_FIELDS` (via `useMemo`)
-- Slug-Auto-Generierung aus Titel
-- Cover- und Crosspost-Bild-Upload
-- Speichern als Entwurf oder direkt veröffentlichen
+**`ReviewEditorForm.tsx`** — full form for creating and editing reviews:
+- Type-dependent fields from `DETAIL_FIELDS` (via `useMemo`)
+- Automatic slug generation from the title
+- Cover and crosspost image upload
+- Save as draft or publish directly
 
-**`AdminReviewList.tsx`** — Tabellarische Liste aller Beiträge mit Status-Anzeige.
+**`AdminReviewList.tsx`** — table of all posts with status.
 
-**`CrosspostPanel.tsx`** — Bereitet Facebook/Instagram-Posts mit Titel, Excerpt und Bild vor.
+**`CrosspostPanel.tsx`** — prepares Facebook/Instagram posts with title, excerpt and image.
 
-**`AdminAccessState.tsx`** — Wiederverwendbarer Zustandsbildschirm für nicht autorisierten Zugriff.
+**`AdminAccessState.tsx`** — reusable state screen for unauthorized access.
 
-### Kommentar-Komponenten
+### Comment components
 
 ```
-CommentSection          (Container: hält Kommentarliste)
-├── CommentGate         (Auth-Check: zeigt Login-Hinweis wenn nicht eingeloggt)
-└── CommentForm         (Formular: ruft useCommentSubmit)
+CommentSection          (container: holds the comment list)
+├── CommentGate         (auth check: shows login prompt if not logged in)
+└── CommentForm         (form: calls useCommentSubmit)
 ```
 
-**`CommentGate.tsx`** — Trennt Auth-Entscheidung von der Form-Logik.
+**`CommentGate.tsx`** — separates the auth decision from the form logic.
 
-### UI-Primitives
+### UI primitives
 
-| Komponente | Zweck |
+| Component | Purpose |
 |---|---|
-| `RatingBadge` | Zeigt Rating 0–10 mit Farb-Codierung |
-| `TypeBadge` | Kategorie-Label (Buch, Film, etc.) mit Icon |
-| `EmptyState` | Platzhalter für leere Datensätze |
-| `Icons` | Zentralisiertes SVG-Icon-Set |
-| `ReadingProgress` | Scrollfortschrittsbalken (fixiert, oben) |
-| `ThemeToggle` | Hell/Dunkel-Umschalter |
+| `RatingBadge` | Shows rating 0–10 with color coding |
+| `TypeBadge` | Category label (Buch, Film, etc.) with icon |
+| `EmptyState` | Placeholder for empty datasets |
+| `Icons` | Central SVG icon set |
+| `ReadingProgress` | Scroll progress bar (fixed, top) |
+| `ThemeToggle` | Light/dark switch |
 
 ---
 
-## contexts/ — Zustandsschicht
+## contexts/ — State Layer
 
 ### `AuthContext.tsx`
 
-Verwaltet den globalen Authentifizierungsstatus.
+Manages the global authentication state.
 
 ```ts
 interface AuthContextValue {
@@ -596,17 +596,17 @@ interface AuthContextValue {
 }
 ```
 
-**Initialisierung:** `useEffect` ruft `/api/auth/me` beim Mount auf → verhindert Hydration-Mismatches.
+**Initialization:** a `useEffect` calls `/api/auth/me` on mount → prevents hydration mismatches.
 
-**Session-Persistenz:** Token liegt im `httpOnly`-Cookie (nicht im JS-Zustand); `user`-Objekt wird bei jedem Tab-Fokus neu validiert.
+**Session persistence:** the token lives in the `httpOnly` cookie (not in JS state); the `user` object is revalidated on every tab focus.
 
 ### `ThemeContext.tsx`
 
-Verwaltet Hell/Dunkel-Theme mit `localStorage`-Persistenz.
+Manages the light/dark theme with `localStorage` persistence.
 
 ```ts
-// Initialisierung via script-tag in layout.tsx (verhindert Flash of Unstyled Content)
-// Schreibt 'dark' | 'light' auf <html data-theme="...">
+// Initialized via a script tag in layout.tsx (prevents flash of unstyled content)
+// Writes 'dark' | 'light' to <html data-theme="...">
 ```
 
 ---
@@ -615,11 +615,11 @@ Verwaltet Hell/Dunkel-Theme mit `localStorage`-Persistenz.
 
 ### `useFormSubmit.ts`
 
-Generischer Form-Submission-Hook — kapselt `loading`/`success`/`error`-State für beliebige async Aktionen.
+Generic form submission hook — encapsulates `loading`/`success`/`error` state for any async action.
 
 ```ts
 function useFormSubmit<T>(action: (data: T) => Promise<void>): UseFormSubmitReturn<T> {
-  // Intern: actionRef-Pattern verhindert Neuerzeugen des Callbacks bei jedem Render
+  // Internal: the actionRef pattern avoids recreating the callback on every render
   return {
     submit:    (data: T) => Promise<void>,
     reset:     () => void,
@@ -633,78 +633,78 @@ function useFormSubmit<T>(action: (data: T) => Promise<void>): UseFormSubmitRetu
 }
 ```
 
-Verwendung: Login-Formular, Registrierung, Kommentar-Submission.
+Used by: login form, registration, comment submission.
 
 ### `useCommentSubmit.ts`
 
-Spezialisierter Wrapper um `useFormSubmit` für die Kommentar-Submission an `/api/comments`.
+Specialized wrapper around `useFormSubmit` for submitting comments to `/api/comments`.
 
 ---
 
-## Authentifizierungsflow
+## Authentication Flow
 
 ```
 Browser              Next.js API Route         Strapi
   │                        │                      │
   ├─ POST /api/auth/login ─►│                      │
   │                        ├─ POST /auth/local ───►│
-  │                        │◄── JWT Token ─────────┤
+  │                        │◄── JWT token ─────────┤
   │◄─ Set-Cookie: auth_token ┤  (httpOnly, secure) │
   │                        │                      │
   ├─ GET /api/auth/me ─────►│                      │
   │                        ├─ GET /users/me ───────►│
   │                        │  Authorization: Bearer│
-  │◄─ { id, username } ────┤◄── User Object ───────┤
+  │◄─ { id, username } ────┤◄── User object ───────┤
 ```
 
-- Cookies: `httpOnly`, `secure` (Produktion), `sameSite: lax`
-- Cookie-Name: `auth_token`
-- Token wird **nie** an den Browser zurückgegeben
-- `AuthContext` kennt nur `{ id, username }`, nie den JWT
+- Cookies: `httpOnly`, `secure` (production), `sameSite: lax`
+- Cookie name: `auth_token`
+- The token is **never** returned to the browser
+- `AuthContext` only knows `{ id, username }`, never the JWT
 
-### Admin-Authentifizierungsflow
+### Admin authentication flow
 
 ```
-Admin-Page (Server Component)
+Admin page (Server Component)
   ├─ getCurrentUserForAdmin()
-  │   ├─ liest auth_token Cookie
+  │   ├─ reads auth_token cookie
   │   └─ GET /api/users/me?populate=role
-  ├─ isAdmin-Check (E-Mail oder Rolle)
-  └─ Zugriffsverweigert → AdminAccessState / Weiterleitung
+  ├─ isAdmin check (email or role)
+  └─ Access denied → AdminAccessState / redirect
 ```
 
 ---
 
-## SEO-Architektur
+## SEO Architecture
 
-| Feature | Implementierung |
+| Feature | Implementation |
 |---|---|
-| Dynamische Metadaten | `generateMetadata()` in jeder Page |
-| Open Graph | `openGraph: { images: [cover] }` in Rezensions-Pages |
-| JSON-LD Schema.org | `<script type="application/ld+json">` in Detailseiten |
-| Sitemap | `app/sitemap.ts` — generiert alle Rezensions-URLs dynamisch |
-| Robots.txt | `app/robots.ts` — blockiert `/api/`, `/admin`, `/login` |
-| Canonical URL | Automatisch via Next.js Metadata API |
+| Dynamic metadata | `generateMetadata()` in every page |
+| Open Graph | `openGraph: { images: [cover] }` in review pages |
+| JSON-LD Schema.org | `<script type="application/ld+json">` on detail pages |
+| Sitemap | `app/sitemap.ts` — generates all review URLs dynamically |
+| Robots.txt | `app/robots.ts` — blocks `/api/`, `/admin`, `/login` |
+| Canonical URL | Automatic via the Next.js Metadata API |
 
 ---
 
-## Performance-Strategien
+## Performance Strategies
 
-| Strategie | Implementierung |
+| Strategy | Implementation |
 |---|---|
-| Statische Generierung | `generateStaticParams()` für alle Typ- und Slug-Routen |
-| ISR (Incremental Static Regeneration) | Cache-Tags + `revalidate: 3600` (1h) |
-| On-Demand Revalidation | Webhook `/api/revalidate` (bei Strapi-Publish) |
-| Bildoptimierung | `next/image` mit `avif`/`webp`, responsive `sizes` |
-| Debounced Search | 400ms Verzögerung in `suche/page.tsx` |
-| Stagger-Animationen | Reines CSS (`animation-delay`), kein JS |
-| Rate Limiting | In-Memory (5 Req/min/IP) in `/api/comments` |
+| Static generation | `generateStaticParams()` for all type and slug routes |
+| ISR (Incremental Static Regeneration) | Cache tags + `revalidate: 3600` (1h) |
+| On-demand revalidation | Webhook `/api/revalidate` (on Strapi publish) |
+| Image optimization | `next/image` with `avif`/`webp`, responsive `sizes` |
+| Debounced search | 400ms delay in `suche/page.tsx` |
+| Stagger animations | Pure CSS (`animation-delay`), no JS |
+| Rate limiting | In-memory (5 req/min/IP) in `/api/comments` |
 
 ---
 
-## Design-System
+## Design System
 
-Das Design-System basiert auf **CSS Custom Properties** in `app/globals.css`:
+The design system is based on **CSS custom properties** in `app/globals.css`:
 
 ```css
 :root {
@@ -712,13 +712,13 @@ Das Design-System basiert auf **CSS Custom Properties** in `app/globals.css`:
   --color-surface:  rgba(255 255 255 / 0.05);
   --color-border:   rgba(255 255 255 / 0.08);
   --color-text:     #e2e8f0;
-  --color-accent:   #8b5cf6;        /* Violett-Akzent */
+  --color-accent:   #8b5cf6;        /* Violet accent */
   --radius-card:    1rem;
   --blur-glass:     12px;           /* Glassmorphism */
 }
 ```
 
-**Glassmorphism-Muster** (wiederverwendet in Cards, Header, Modal):
+**Glassmorphism pattern** (reused in cards, header, modal):
 
 ```css
 .glass {
@@ -732,17 +732,17 @@ Das Design-System basiert auf **CSS Custom Properties** in `app/globals.css`:
 
 ## Tests
 
-### Unit-Tests (`__tests__/`, Vitest)
+### Unit tests (`__tests__/`, Vitest)
 
-| Datei | Was wird getestet |
+| File | What is tested |
 |---|---|
-| `schemas.test.ts` | `parseComment`, `parseLogin`, `parseRegister` — alle Validierungspfade |
+| `schemas.test.ts` | `parseComment`, `parseLogin`, `parseRegister` — all validation paths |
 | `utils.test.ts` | `formatDate`, `readingTime`, `getRatingLabel`, `truncate` |
-| `useFormSubmit.test.ts` | Status-Transitionen, Fehlerbehandlung, Reset |
+| `useFormSubmit.test.ts` | Status transitions, error handling, reset |
 
-### E2E-Tests (`e2e/`, Playwright)
+### E2E tests (`e2e/`, Playwright)
 
-| Datei | Was wird getestet |
+| File | What is tested |
 |---|---|
-| `auth.spec.ts` | Login, Logout, Registrierung |
-| `comments.spec.ts` | Kommentar-Submission, Auth-Gate |
+| `auth.spec.ts` | Login, logout, registration |
+| `comments.spec.ts` | Comment submission, auth gate |

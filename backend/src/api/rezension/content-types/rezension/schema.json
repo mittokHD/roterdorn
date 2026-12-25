@@ -5,7 +5,7 @@
     "singularName": "rezension",
     "pluralName": "rezensionen",
     "displayName": "Rezension",
-    "description": "Rezensionen für Bücher, Filme, Musik, Spiele und Events"
+    "description": "Reviews of books, movies, music, games and events"
   },
   "options": {
     "draftAndPublish": true

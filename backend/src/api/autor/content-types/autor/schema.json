@@ -5,7 +5,7 @@
     "singularName": "autor",
     "pluralName": "autoren",
     "displayName": "Autor",
-    "description": "Autoren der Rezensionen"
+    "description": "Authors of the reviews"
   },
   "options": {
     "draftAndPublish": false

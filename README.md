@@ -1,181 +1,179 @@
 # roterdorn.de
 
-Monorepo für die Medienrezensions-Plattform **roterdorn.de** — Bücher, Filme, Musik, Spiele und Events.
+Monorepo for the media review platform **roterdorn.de** — books, movies, music, games and events. The website itself is in German.
 
-**Stack:** Next.js 15 · Strapi v5 · PostgreSQL 16 · TypeScript · Docker
+**Stack:** Next.js 16 · Strapi v5 · PostgreSQL 16 · TypeScript · Docker
 
 ---
 
-## Inhaltsverzeichnis
+## Table of Contents
 
-- [Architektur](#architektur)
-- [Voraussetzungen](#voraussetzungen)
+- [Architecture](#architecture)
+- [Prerequisites](#prerequisites)
 - [Setup](#setup)
-- [Umgebungsvariablen](#umgebungsvariablen)
-- [Projektstruktur](#projektstruktur)
-- [Entwicklung](#entwicklung)
+- [Environment Variables](#environment-variables)
+- [Project Structure](#project-structure)
+- [Development](#development)
 - [Testing](#testing)
 - [API & Caching](#api--caching)
-- [Dokumentation](#dokumentation)
+- [Documentation](#documentation)
 
 ---
 
-## Architektur
+## Architecture
 
 ```
 Browser
   │
   ▼
-Next.js 15 (Port 3000)          — App Router, Server Components, ISR
-  │  Server Components           → Datenabruf direkt von Strapi (intern)
-  │  API Routes (/api/*)         → Proxy mit Auth, Rate Limiting, Validierung
+Next.js 16 (port 3000)          — App Router, Server Components, ISR
+  │  Server Components           → fetch data directly from Strapi (internal)
+  │  API Routes (/api/*)         → proxy with auth, rate limiting, validation
   │
   ▼
-Strapi v5 (Port 1337)           — Headless CMS, REST API, Admin Panel
+Strapi v5 (port 1337)           — Headless CMS, REST API, admin panel
   │
   ▼
-PostgreSQL 16 (Port 5432)       — Persistente Datenhaltung
+PostgreSQL 16 (port 5432)       — Persistent data storage
 ```
 
-Das Frontend spricht **nie direkt** mit Strapi aus dem Browser. Alle schreibenden Operationen (Login, Kommentar) laufen über Next.js API-Routes, die Authentifizierung, Rate Limiting und Validierung kapseln.
+The browser **never talks to Strapi directly**. All write operations (login, comments) go through Next.js API routes, which encapsulate authentication, rate limiting and validation.
 
 ---
 
-## Voraussetzungen
+## Prerequisites
 
-Nur **Docker Desktop** ist erforderlich. Node.js und PostgreSQL müssen nicht lokal installiert sein.
+Only **Docker Desktop** is required. Node.js and PostgreSQL do not need to be installed locally.
 
 ---
 
 ## Setup
 
-### 1. Repository klonen
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/mittokHD/roterdorn.git
 cd roterdorn
 ```
 
-### 2. Umgebungsvariablen anlegen
+### 2. Create environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Alle Pflichtfelder in `.env` ausfüllen — siehe [Umgebungsvariablen](#umgebungsvariablen).
+Fill in all required fields in `.env` — see [Environment Variables](#environment-variables).
 
-### 3. Projekt starten
+### 3. Start the project
 
 ```bash
 docker compose up --build
 ```
 
-Beim ersten Start werden alle Images gebaut und Abhängigkeiten installiert (ca. 3–5 Minuten).
+The first start builds all images and installs dependencies (about 3–5 minutes).
 
-| Dienst | URL |
+| Service | URL |
 |---|---|
 | Frontend | http://localhost:3000 |
 | Strapi Admin | http://localhost:1337/admin |
 | Strapi REST API | http://localhost:1337/api |
 
-### 4. Strapi einrichten (einmalig)
+### 4. Set up Strapi (once)
 
-Nach dem ersten Start im Admin Panel:
+After the first start, in the admin panel:
 
-1. Admin-Account erstellen unter http://localhost:1337/admin
-2. **Settings → API Tokens** → Read-only Token erstellen → in `.env` als `STRAPI_API_TOKEN` eintragen
-3. **Settings → API Tokens** → Full-access Token erstellen → in `.env` als `STRAPI_WRITE_TOKEN` eintragen
-4. **Settings → Webhooks** → Webhook anlegen:
+1. Create an admin account at http://localhost:1337/admin
+2. **Settings → API Tokens** → create a read-only token → add it to `.env` as `STRAPI_API_TOKEN`
+3. **Settings → API Tokens** → create a full-access token → add it to `.env` as `STRAPI_WRITE_TOKEN`
+4. **Settings → Webhooks** → create a webhook:
    - URL: `http://frontend:3000/api/revalidate`
-   - Header: `x-webhook-secret: <REVALIDATION_SECRET aus .env>`
+   - Header: `x-webhook-secret: <REVALIDATION_SECRET from .env>`
    - Events: `entry.publish`, `entry.unpublish`
 
-### 5. Projekt beenden
+### 5. Stop the project
 
 ```bash
-docker compose down          # Container stoppen (Daten bleiben erhalten)
-docker compose down -v       # Container + Volumes löschen (Datenbank zurücksetzen)
+docker compose down          # Stop containers (data is kept)
+docker compose down -v       # Delete containers + volumes (reset database)
 ```
 
 ---
 
-## Umgebungsvariablen
+## Environment Variables
 
-Alle Variablen werden in einer einzigen `.env`-Datei im Root-Verzeichnis gesetzt und von Docker Compose an die jeweiligen Container weitergegeben.
+All variables are set in a single `.env` file in the root directory and passed to the containers by Docker Compose.
 
-### Datenbank
+### Database
 
-| Variable | Beschreibung | Beispiel |
+| Variable | Description | Example |
 |---|---|---|
-| `DATABASE_NAME` | Name der PostgreSQL-Datenbank | `roterdorn` |
-| `DATABASE_USERNAME` | Datenbanknutzer | `postgres` |
-| `DATABASE_PASSWORD` | Datenbankpasswort | `sicheres_passwort` |
+| `DATABASE_NAME` | Name of the PostgreSQL database | `roterdorn` |
+| `DATABASE_USERNAME` | Database user | `postgres` |
+| `DATABASE_PASSWORD` | Database password | `secure_password` |
 
 ### Strapi (Backend)
 
-| Variable | Beschreibung | Generieren mit |
+| Variable | Description | Generate with |
 |---|---|---|
-| `APP_KEYS` | Session-Keys (kommagetrennt) | `openssl rand -base64 32` (4×) |
-| `API_TOKEN_SALT` | Salt für API-Token-Generierung | `openssl rand -base64 32` |
-| `ADMIN_JWT_SECRET` | JWT-Secret für Admin-Panel | `openssl rand -base64 32` |
-| `JWT_SECRET` | JWT-Secret für Users-Permissions | `openssl rand -base64 32` |
-| `TRANSFER_TOKEN_SALT` | Salt für Transfer-Tokens | `openssl rand -base64 32` |
-| `ENCRYPTION_KEY` | Verschlüsselungsschlüssel | `openssl rand -base64 32` |
+| `APP_KEYS` | Session keys (comma-separated) | `openssl rand -base64 32` (4×) |
+| `API_TOKEN_SALT` | Salt for API token generation | `openssl rand -base64 32` |
+| `ADMIN_JWT_SECRET` | JWT secret for the admin panel | `openssl rand -base64 32` |
+| `JWT_SECRET` | JWT secret for Users-Permissions | `openssl rand -base64 32` |
+| `TRANSFER_TOKEN_SALT` | Salt for transfer tokens | `openssl rand -base64 32` |
+| `ENCRYPTION_KEY` | Encryption key | `openssl rand -base64 32` |
 
 ### Frontend
 
-| Variable | Beschreibung | Wert (lokal) |
+| Variable | Description | Value (local) |
 |---|---|---|
-| `NEXT_PUBLIC_STRAPI_URL` | Öffentliche Strapi-URL (Browser) | `http://localhost:1337` |
-| `STRAPI_INTERNAL_URL` | Docker-interne Strapi-URL (Server) | `http://roterdorn-strapi:1337` |
-| `STRAPI_API_TOKEN` | Read-only API Token (aus Strapi Admin) | — |
-| `STRAPI_WRITE_TOKEN` | Write API Token für Kommentare | — |
-| `REVALIDATION_SECRET` | Webhook-Secret für Cache-Invalidierung | `openssl rand -hex 32` |
-| `NEXT_PUBLIC_SITE_URL` | Öffentliche Site-URL (SEO) | `http://localhost:3000` |
+| `NEXT_PUBLIC_STRAPI_URL` | Public Strapi URL (browser) | `http://localhost:1337` |
+| `STRAPI_INTERNAL_URL` | Docker-internal Strapi URL (server) | `http://roterdorn-strapi:1337` |
+| `STRAPI_API_TOKEN` | Read-only API token (from Strapi admin) | — |
+| `STRAPI_WRITE_TOKEN` | Write API token for comments | — |
+| `REVALIDATION_SECRET` | Webhook secret for cache invalidation | `openssl rand -hex 32` |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL (SEO) | `http://localhost:3000` |
 
 ---
 
-## Projektstruktur
+## Project Structure
 
 ```
 roterdorn/
-├── docker-compose.yml                  Orchestrierung aller Dienste
-├── .env                                Umgebungsvariablen (nicht im Git)
-├── TECHNICAL_AUDIT.md                  Technisches Audit mit Priorisierungsliste
-├── PRAESENTATION.md                    PowerPoint-Vorlage (IHK-Dokumentation)
+├── docker-compose.yml                  Orchestration of all services
+├── .env                                Environment variables (not in Git)
 │
-├── backend/                            Strapi v5 (Headless CMS)
+├── backend/                            Strapi v5 (headless CMS)
 │   ├── config/
-│   │   ├── database.ts                 PostgreSQL-Verbindung
-│   │   ├── server.ts                   Host, Port, App-Keys
-│   │   ├── admin.ts                    Admin-Panel-Konfiguration
-│   │   └── middlewares.ts              CORS, Security-Header
+│   │   ├── database.ts                 PostgreSQL connection
+│   │   ├── server.ts                   Host, port, app keys
+│   │   ├── admin.ts                    Admin panel configuration
+│   │   └── middlewares.ts              CORS, security headers
 │   ├── src/
 │   │   ├── api/
-│   │   │   ├── rezension/              Content-Type: Rezension (+ Dynamic Zone)
-│   │   │   ├── kommentar/              Content-Type: Kommentar
-│   │   │   │   └── content-types/kommentar/lifecycles.ts  E-Mail bei Freischaltung
-│   │   │   ├── autor/                  Content-Type: Autor
-│   │   │   └── genre/                  Content-Type: Genre
-│   │   └── components/details/         Dynamic Zone Schemas (Buch, Film, Spiel, Musik, Event)
-│   ├── ARCHITECTURE.md                 Backend-Dokumentation
+│   │   │   ├── rezension/              Content type: Rezension (review, + Dynamic Zone)
+│   │   │   ├── kommentar/              Content type: Kommentar (comment)
+│   │   │   │   └── content-types/kommentar/lifecycles.ts  Email on approval
+│   │   │   ├── autor/                  Content type: Autor (author)
+│   │   │   └── genre/                  Content type: Genre
+│   │   └── components/details/         Dynamic Zone schemas (book, movie, game, music, event)
+│   ├── ARCHITECTURE.md                 Backend documentation
 │   └── Dockerfile.dev
 │
-├── frontend/                           Next.js 15 (App Router)
+├── frontend/                           Next.js 16 (App Router)
 │   ├── app/
-│   │   ├── (main)/                     Öffentliche Seiten mit gemeinsamem Layout
-│   │   │   ├── page.tsx                Startseite
-│   │   │   ├── [type]/page.tsx         Kategorieseite (Buch, Film, …)
-│   │   │   ├── [type]/[slug]/page.tsx  Rezensions-Detailseite
-│   │   │   ├── suche/page.tsx          Volltextsuche
-│   │   │   ├── login/ & registrieren/  Authentifizierung
-│   │   │   └── profil/page.tsx         Nutzerprofil & Kommentarhistorie
+│   │   ├── (main)/                     Public pages with shared layout
+│   │   │   ├── page.tsx                Home page
+│   │   │   ├── [type]/page.tsx         Category page (book, movie, …)
+│   │   │   ├── [type]/[slug]/page.tsx  Review detail page
+│   │   │   ├── suche/page.tsx          Full-text search
+│   │   │   ├── login/ & registrieren/  Authentication
+│   │   │   └── profil/page.tsx         User profile & comment history
 │   │   └── api/
-│   │       ├── auth/                   Login, Register, Me, Logout
-│   │       ├── comments/               Kommentar einreichen (Auth + Rate Limit)
-│   │       ├── profile/comments/       Nutzer-Kommentare abrufen
-│   │       ├── search/                 Suchproxy
-│   │       └── revalidate/             ISR-Webhook-Endpunkt
+│   │       ├── auth/                   Login, register, me, logout
+│   │       ├── comments/               Submit comment (auth + rate limit)
+│   │       ├── profile/comments/       Fetch user comments
+│   │       ├── search/                 Search proxy
+│   │       └── revalidate/             ISR webhook endpoint
 │   ├── components/
 │   │   ├── layout/                     Header, Footer, Navigation, MobileMenu
 │   │   ├── reviews/                    ReviewCard, FilterBar, DetailSection, SimilarReviews
@@ -183,64 +181,64 @@ roterdorn/
 │   │   └── ui/                         RatingBadge, TypeBadge, EmptyState, Icons, …
 │   ├── contexts/                       AuthContext, ThemeContext
 │   ├── hooks/
-│   │   ├── useFormSubmit.ts            Generischer Form-Hook (Login, Register, …)
-│   │   └── useCommentSubmit.ts         Spezialisierter Kommentar-Hook
+│   │   ├── useFormSubmit.ts            Generic form hook (login, register, …)
+│   │   └── useCommentSubmit.ts         Specialized comment hook
 │   ├── lib/
-│   │   ├── strapi.ts                   Strapi API-Client (Query Builder, ISR-Tags)
-│   │   ├── types.ts                    TypeScript-Interfaces (Strapi-Wrapper, Content-Types)
-│   │   ├── config.ts                   Umgebungsvariablen (Single Source of Truth)
-│   │   ├── constants.ts                TYPE_META, NAV_ITEMS (Single Source of Truth)
-│   │   ├── schemas.ts                  Validierungsschemas (parseComment, parseLogin, …)
-│   │   ├── sanitize.ts                 HTML-Sanitizer für dangerouslySetInnerHTML
-│   │   ├── rateLimit.ts                In-Memory Rate Limiter (IP-basiert)
-│   │   ├── logger.ts                   Zentraler Error-Logger (Sentry-ready)
-│   │   └── utils.ts                    Hilfsfunktionen (formatDate, readingTime, buildReviewJsonLd)
-│   ├── e2e/                            Playwright E2E-Tests
-│   │   ├── auth.spec.ts                Login, Register, Rate Limit
-│   │   └── comments.spec.ts            Kommentar-Flow, SEO, Navigation
-│   ├── __tests__/                      Vitest Unit-Tests
+│   │   ├── strapi.ts                   Strapi API client (query builder, ISR tags)
+│   │   ├── types.ts                    TypeScript interfaces (Strapi wrappers, content types)
+│   │   ├── config.ts                   Environment variables (single source of truth)
+│   │   ├── constants.ts                TYPE_META, NAV_ITEMS (single source of truth)
+│   │   ├── schemas.ts                  Validation schemas (parseComment, parseLogin, …)
+│   │   ├── sanitize.ts                 HTML sanitizer for dangerouslySetInnerHTML
+│   │   ├── rateLimit.ts                In-memory rate limiter (IP-based)
+│   │   ├── logger.ts                   Central error logger (Sentry-ready)
+│   │   └── utils.ts                    Helper functions (formatDate, readingTime, buildReviewJsonLd)
+│   ├── e2e/                            Playwright E2E tests
+│   │   ├── auth.spec.ts                Login, register, rate limit
+│   │   └── comments.spec.ts            Comment flow, SEO, navigation
+│   ├── __tests__/                      Vitest unit tests
 │   │   ├── utils.test.ts               formatDate, readingTime
-│   │   ├── useFormSubmit.test.ts       Hook-Zustandsübergänge
-│   │   └── schemas.test.ts             Validierungslogik
-│   ├── ARCHITECTURE.md                 Frontend-Dokumentation
+│   │   ├── useFormSubmit.test.ts       Hook state transitions
+│   │   └── schemas.test.ts             Validation logic
+│   ├── ARCHITECTURE.md                 Frontend documentation
 │   └── Dockerfile.dev
 │
-└── migration/                          Legacy-Datenmigrations-Tooling (einmalig)
+└── migration/                          Legacy data migration tooling (one-off)
 ```
 
 ---
 
-## Entwicklung
+## Development
 
-### Einzelne Dienste starten
-
-```bash
-docker compose up postgres strapi    # Nur Backend-Stack
-docker compose up frontend           # Nur Frontend (setzt laufenden Strapi voraus)
-```
-
-### Logs beobachten
+### Start individual services
 
 ```bash
-docker compose logs -f frontend      # Frontend-Logs streamen
-docker compose logs -f strapi        # Strapi-Logs streamen
+docker compose up postgres strapi    # Backend stack only
+docker compose up frontend           # Frontend only (requires a running Strapi)
 ```
 
-### Datenbank-Shell
+### Watch logs
+
+```bash
+docker compose logs -f frontend      # Stream frontend logs
+docker compose logs -f strapi        # Stream Strapi logs
+```
+
+### Database shell
 
 ```bash
 docker compose exec postgres psql -U postgres -d roterdorn
 ```
 
-### Strapi Content-Types anpassen
+### Changing Strapi content types
 
-Änderungen am Schema über das Strapi Admin Panel vornehmen. Strapi generiert die Migrationsdateien automatisch und startet im `develop`-Modus neu.
+Make schema changes through the Strapi admin panel. Strapi generates the migration files automatically and restarts in `develop` mode.
 
 ---
 
 ## Testing
 
-> **Voraussetzung:** Pakete lokal installieren (außerhalb Docker, für die Testentwicklung).
+> **Prerequisite:** install the packages locally (outside Docker, for test development).
 >
 > ```bash
 > cd frontend
@@ -249,45 +247,45 @@ docker compose exec postgres psql -U postgres -d roterdorn
 > npm install -D @playwright/test && npx playwright install chromium
 > ```
 
-### Unit-Tests (Vitest)
+### Unit tests (Vitest)
 
-Testen isoliert: Utilities, Hooks, Validierungsschemas — ohne Browser oder Server.
+Test utilities, hooks and validation schemas in isolation — no browser or server.
 
 ```bash
 cd frontend
 
-npm test              # Watch-Mode (während der Entwicklung)
-npm run test:run      # Einmalig (für CI/CD)
-npm run coverage      # Mit Coverage-Report
+npm test              # Watch mode (during development)
+npm run test:run      # Single run (for CI/CD)
+npm run coverage      # With coverage report
 ```
 
-**Aktuelle Testabdeckung:**
+**Current test coverage:**
 
-| Datei | Inhalt | Tests |
+| File | Content | Tests |
 |---|---|---|
 | `__tests__/utils.test.ts` | `formatDate`, `readingTime` | 7 |
-| `__tests__/useFormSubmit.test.ts` | Alle Status-Übergänge | 6 |
+| `__tests__/useFormSubmit.test.ts` | All status transitions | 6 |
 | `__tests__/schemas.test.ts` | `parseComment`, `parseLogin`, `parseRegister` | 10 |
 
-### E2E-Tests (Playwright)
+### E2E tests (Playwright)
 
-Testen echte Nutzerflüsse im Browser gegen den laufenden Dev-Server.
+Test real user flows in the browser against the running dev server.
 
 ```bash
-# Dev-Server muss laufen (in separatem Terminal oder via Docker)
+# Dev server must be running (separate terminal or Docker)
 cd frontend
 
-npx playwright test             # Alle Tests headless
-npx playwright test --ui        # Visueller Test-Explorer (empfohlen)
-npx playwright test --headed    # Mit sichtbarem Browser (zum Debuggen)
-npx playwright test e2e/auth.spec.ts   # Einzelne Datei
+npx playwright test             # All tests, headless
+npx playwright test --ui        # Visual test explorer (recommended)
+npx playwright test --headed    # With visible browser (for debugging)
+npx playwright test e2e/auth.spec.ts   # Single file
 ```
 
-Test-Nutzer für E2E konfigurieren (in `frontend/.env.test.local`):
+Configure the E2E test user (in `frontend/.env.test.local`):
 
 ```bash
 E2E_USER_EMAIL=test@roterdorn.de
-E2E_USER_PASSWORD=deinTestPasswort
+E2E_USER_PASSWORD=yourTestPassword
 ```
 
 ---
@@ -296,16 +294,16 @@ E2E_USER_PASSWORD=deinTestPasswort
 
 ### ISR — Incremental Static Regeneration
 
-Seiten werden statisch generiert und über **Cache-Tags** invalidiert:
+Pages are statically generated and invalidated via **cache tags**:
 
 ```
-Strapi Publish-Event
+Strapi publish event
   → Webhook POST /api/revalidate
   → revalidateTag("rezensionen")
-  → Nächster Request baut Seite neu
+  → Next request rebuilds the page
 ```
 
-Manuelle Invalidierung (z. B. nach Bulk-Import):
+Manual invalidation (e.g. after a bulk import):
 
 ```bash
 curl -X POST http://localhost:3000/api/revalidate \
@@ -313,30 +311,29 @@ curl -X POST http://localhost:3000/api/revalidate \
   -d '{"secret":"<REVALIDATION_SECRET>"}'
 ```
 
-### Sicherheitsschichten
+### Security layers
 
-| Schicht | Maßnahme |
+| Layer | Measure |
 |---|---|
-| Auth | httpOnly-Cookie (kein JS-Zugriff auf JWT) |
-| Rate Limiting | `/api/comments` 5/min · `/api/auth/login` 10/min · `/api/auth/register` 3/min |
-| Validierung | `lib/schemas.ts` — typsichere Eingabevalidierung auf allen Schreib-Routes |
-| XSS | `lib/sanitize.ts` — HTML-Sanitizer vor `dangerouslySetInnerHTML` |
-| Spam | Honeypot-Feld im Kommentarformular |
-| CORS | Strapi erlaubt nur den konfigurierten Frontend-Origin |
+| Auth | httpOnly cookie (no JS access to the JWT) |
+| Rate limiting | `/api/comments` 5/min · `/api/auth/login` 10/min · `/api/auth/register` 3/min |
+| Validation | `lib/schemas.ts` — type-safe input validation on all write routes |
+| XSS | `lib/sanitize.ts` — HTML sanitizer before `dangerouslySetInnerHTML` |
+| Spam | Honeypot field in the comment form |
+| CORS | Strapi only allows the configured frontend origin |
 
 ---
 
-## Dokumentation
+## Documentation
 
-| Datei | Inhalt |
+| File | Content |
 |---|---|
-| [`TECHNICAL_AUDIT.md`](./TECHNICAL_AUDIT.md) | Priorisiertes Audit (HIGH/MEDIUM/LOW) mit Code-Beispielen |
-| [`frontend/ARCHITECTURE.md`](./frontend/ARCHITECTURE.md) | Schichtenmodell, alle `lib/`-Module, Auth-Flow, Design-System |
-| [`backend/ARCHITECTURE.md`](./backend/ARCHITECTURE.md) | Content-Types, REST-API-Referenz, RBAC, Docker-Integration |
-| [`PRAESENTATION.md`](./PRAESENTATION.md) | PowerPoint-Vorlage (33 Folien, IHK-Inhaltsverzeichnis) |
+| [`frontend/ARCHITECTURE.md`](./frontend/ARCHITECTURE.md) | Layer model, all `lib/` modules, auth flow, design system |
+| [`backend/ARCHITECTURE.md`](./backend/ARCHITECTURE.md) | Content types, REST API reference, RBAC, Docker integration |
+| [`CONTRIBUTING.md`](./CONTRIBUTING.md) | Language and commit conventions |
 
 ---
 
-## Lizenz
+## License
 
-© roterdorn.de — Alle Rechte vorbehalten.
+© roterdorn.de — All rights reserved.

@@ -3,7 +3,7 @@
   "info": {
     "displayName": "MusicDetails",
     "icon": "headphone",
-    "description": "Details für Musik-Rezensionen"
+    "description": "Details for music reviews"
   },
   "options": {},
   "attributes": {

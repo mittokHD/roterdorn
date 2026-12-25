@@ -316,8 +316,8 @@ export function getStrapiMediaUrl(url: string | undefined | null): string {
   if (!url) return "/placeholder.jpg";
   if (url.startsWith("http")) return url;
   
-  // Wir geben relative URLs (z.B. /uploads/...) zurück, damit sie über den 
-  // Next.js Rewrite in next.config.ts direkt durch den Proxy laufen.
-  // Das verhindert den strengen "resolved to private ip" Block in Next.js 14+
+  // Return relative URLs (e.g. /uploads/...) so that they go through the
+  // proxy via the Next.js rewrite in next.config.ts.
+  // This avoids the strict "resolved to private ip" block in Next.js 14+
   return url;
 }

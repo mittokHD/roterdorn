@@ -22,7 +22,7 @@ export function useCommentSubmit() {
       });
 
       if (!res.ok) {
-        // Fallback Error Handling extrahieren
+        // Extract the error message, with fallback
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || "Kommentar konnte nicht gesendet werden.");
       }

@@ -30,7 +30,7 @@ export default function Footer() {
             </p>
           </div>
 
-          {/* Kategorien */}
+          {/* Categories */}
           <div>
             <h3
               className="text-sm font-semibold uppercase tracking-wider mb-4 text-text-secondary"

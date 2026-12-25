@@ -53,7 +53,7 @@ export default {
       });
     } catch (err) {
       // Email failure should not break the update — log and continue.
-      strapi.log.error("Kommentar-Benachrichtigung fehlgeschlagen:", err);
+      strapi.log.error("Comment notification failed:", err);
     }
   },
 };
