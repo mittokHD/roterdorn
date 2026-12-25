@@ -43,7 +43,7 @@ export default async function CrosspostPage() {
   const items = await getCrosspostItems();
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <header className="mb-8">
         <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-accent">
           Administration
@@ -57,7 +57,7 @@ export default async function CrosspostPage() {
       </header>
 
       <CrosspostPanel items={items} />
-    </main>
+    </div>
   );
 }
 
@@ -110,7 +110,7 @@ function AccessState({
   linkLabel: string;
 }) {
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-12 text-center sm:px-6 lg:px-8">
+    <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-12 text-center sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold text-text-primary">{title}</h1>
       <p className="mt-3 text-sm leading-6 text-text-muted">{description}</p>
       <Link
@@ -119,7 +119,7 @@ function AccessState({
       >
         {linkLabel}
       </Link>
-    </main>
+    </div>
   );
 }
 

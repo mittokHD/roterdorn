@@ -29,7 +29,7 @@ export default async function TaxonomyPage({ taxonomy, term }: { taxonomy: strin
   const taxonomyLabel = TAXONOMY_LABELS[taxonomy];
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-text-muted">
         <Link href="/" className="transition-colors hover:text-text-accent">
           Startseite
@@ -59,7 +59,7 @@ export default async function TaxonomyPage({ taxonomy, term }: { taxonomy: strin
           <ReviewListItem key={rezension.documentId} begriff={begriff} rezension={rezension} />
         ))}
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -25,7 +25,7 @@ export default async function EditorialArchive({ section }: { section: Editorial
   const entries = await getBeitraege(section);
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <header className="mb-10">
         <div className="mb-3 flex items-center gap-3">
           <span className="text-4xl">{sectionData.icon}</span>
@@ -51,7 +51,7 @@ export default async function EditorialArchive({ section }: { section: Editorial
           description="Für diese Rubrik gibt es noch keine Einträge."
         />
       )}
-    </main>
+    </div>
   );
 }
 

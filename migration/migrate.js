@@ -7,8 +7,12 @@ import { wpAutop } from './wp-html.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// .env aus dem Root-Verzeichnis laden
-process.loadEnvFile(path.join(__dirname, '../.env'));
+// .env aus dem Root-Verzeichnis laden, sonst gelten die Umgebungsvariablen.
+try {
+  process.loadEnvFile(path.join(__dirname, '../.env'));
+} catch {
+  // Ohne .env-Datei, z. B. in der Pipeline.
+}
 
 const GENERATE_IMAGES = process.env.MIGRATION_GENERATE_IMAGES === 'true';
 

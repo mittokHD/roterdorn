@@ -71,3 +71,6 @@ docker-data/
 frontend/e2e/.auth/
 frontend/playwright-report/
 frontend/test-results/
+
+# Erfundene Testdaten gehören ins Repository
+!migration/fixtures/*.sql

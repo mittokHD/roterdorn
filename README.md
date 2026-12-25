@@ -184,7 +184,17 @@ Die Compose-Umgebung ist nur für die Entwicklung gedacht (`npm run dev` / `stra
 
 ## Testing
 
-Die GitHub-Action `CI` prüft bei jedem Push Lint, Typen, Unit-Tests und Build.
+Die GitHub-Action `CI` läuft bei jedem Push (und manuell unter **Actions → CI → Run workflow**):
+
+| Job | Prüft |
+|---|---|
+| Frontend | Lint, Typen, Unit-Tests, Build |
+| Backend | Typen |
+| E2E | Strapi-Start, Migration mit erfundenen Testdaten (`migration/fixtures/`), Browser-Tests auf Desktop und Mobil |
+
+Schlägt ein Browser-Test fehl, hängen Bericht und Strapi-Log als Artefakt `e2e-bericht` am Lauf.
+
+Lokal:
 
 ```bash
 cd frontend

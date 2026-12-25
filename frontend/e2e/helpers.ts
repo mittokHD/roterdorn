@@ -7,6 +7,7 @@ export const TEST_USER = {
 
 /** Sitzung aus auth.setup.ts: Strapi begrenzt wiederholte Anmeldungen je Konto. */
 export const SESSION_FILE = "e2e/.auth/user.json";
+export const ADMIN_SESSION_FILE = "e2e/.auth/admin.json";
 
 /** Eigene Adresse je Test, damit sich die Tests nicht gegenseitig ins Rate Limit treiben. */
 export async function useOwnClientIp(page: Page) {
