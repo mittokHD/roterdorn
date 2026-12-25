@@ -14,10 +14,9 @@ RUN apk update && apk add --no-cache \
 
 WORKDIR /opt/app
 
-# Copy package files and install dependencies
-COPY package.json package-lock.json* ./
-RUN npm config set registry http://registry.npmjs.org/
-RUN npm install --verbose --strict-ssl=false
+# Exakt die Versionen aus package-lock.json installieren.
+COPY package.json package-lock.json ./
+RUN npm ci
 
 # Copy the rest of the application
 COPY . .

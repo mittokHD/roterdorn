@@ -1,6 +1,6 @@
-import LegacyEditorialDetail, {
-  generateLegacyEditorialDetailMetadata,
-} from "@/components/editorial/LegacyEditorialDetail";
+import EditorialDetail, {
+  generateEditorialDetailMetadata,
+} from "@/components/editorial/EditorialDetail";
 
 const SECTION = "artikel";
 
@@ -10,10 +10,10 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  return generateLegacyEditorialDetailMetadata(SECTION, slug);
+  return generateEditorialDetailMetadata(SECTION, slug);
 }
 
 export default async function ArtikelDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  return <LegacyEditorialDetail section={SECTION} slug={slug} />;
+  return <EditorialDetail section={SECTION} slug={slug} />;
 }

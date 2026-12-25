@@ -1,10 +1,19 @@
 import Link from "next/link";
-import {
-  MUSIC_TAXONOMIES,
-  MUSIC_TAXONOMY_LABELS,
-  type MusicTaxonomySlug,
-  type MusicTaxonomyTerm,
-} from "@/lib/music-taxonomies.generated";
+import { getBegriffe } from "@/lib/strapi";
+
+type MusicTaxonomySlug = "label" | "musikgenre" | "musiker";
+
+interface MusicTaxonomyTerm {
+  name: string;
+  slug: string;
+  count: number;
+}
+
+const TITLES: Record<MusicTaxonomySlug, string> = {
+  label: "Labels",
+  musikgenre: "Musikgenres",
+  musiker: "Musiker",
+};
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const FILTER_KEYS = ["#", ...ALPHABET];
@@ -60,13 +69,17 @@ interface MusicTaxonomyDirectoryProps {
   currentLetter?: string;
 }
 
-export default function MusicTaxonomyDirectory({
+export default async function MusicTaxonomyDirectory({
   taxonomy,
   currentLetter,
 }: MusicTaxonomyDirectoryProps) {
   const selectedLetter = normalizeLetter(currentLetter);
-  const title = MUSIC_TAXONOMY_LABELS[taxonomy];
-  const terms = MUSIC_TAXONOMIES[taxonomy];
+  const title = TITLES[taxonomy];
+  const terms = (await getBegriffe(taxonomy).catch(() => [])).map((begriff) => ({
+    name: begriff.name,
+    slug: begriff.slug,
+    count: begriff.rezensionen?.length || 0,
+  }));
   const visibleTerms = selectedLetter
     ? terms.filter((term) => letterKey(term.name) === selectedLetter)
     : terms;

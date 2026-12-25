@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import AdminAccessState from "@/components/admin/AdminAccessState";
 import ReviewEditorForm, { type ReviewEditorInitial } from "@/components/admin/ReviewEditorForm";
-import { DETAIL_FIELDS } from "@/lib/admin-review-fields";
+import { DETAIL_FIELDS, toInputValue } from "@/lib/admin-review-fields";
 import { getCurrentUserForAdmin } from "@/lib/admin-auth";
 import { getAdminRezension } from "@/lib/admin-reviews";
 import { getStrapiMediaUrl } from "@/lib/strapi";
-import type { AdminAffiliateLink, AdminExtraDetailRow, DetailComponent, RezensionType } from "@/lib/types";
+import type { AffiliateLink, DetailRow, DetailComponent, RezensionType } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "Beitrag bearbeiten",
@@ -79,7 +79,7 @@ export default async function EditReviewPage({ params }: PageProps) {
   };
 
   return (
-    <main className="w-full px-4 py-10 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-10 sm:px-6 lg:px-8">
       <header className="mb-8">
         <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-accent">
           Administration
@@ -91,24 +91,26 @@ export default async function EditReviewPage({ params }: PageProps) {
       </header>
 
       <ReviewEditorForm initial={initial} />
-    </main>
+    </div>
   );
 }
 
-function extraRowsToDetailRecord(type: RezensionType, rows: AdminExtraDetailRow[]) {
+function extraRowsToDetailRecord(type: RezensionType, rows: DetailRow[]) {
   const fieldsByLabel = new Map(DETAIL_FIELDS[type].map((field) => [field.label.toLowerCase(), field]));
   const record: Record<string, string> = {};
 
   for (const row of rows) {
     const field = fieldsByLabel.get(row.label.toLowerCase());
     if (!field) continue;
-    record[field.name] = row.values.map((value) => value.label).join(field.input === "textarea" ? "\n" : ", ");
+    const stored = row.values.map((value) => value.label).join(field.input === "textarea" ? "\n" : ", ");
+    const value = toInputValue(field, stored);
+    if (value) record[field.name] = value;
   }
 
   return record;
 }
 
-function affiliateLinksToText(links: AdminAffiliateLink[]) {
+function affiliateLinksToText(links: AffiliateLink[]) {
   return links
     .map((link) => `${link.label || "Affiliate-Link"} | ${link.url}`)
     .join("\n");

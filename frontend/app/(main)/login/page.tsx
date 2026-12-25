@@ -55,10 +55,11 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-text-secondary">
+              <label htmlFor="identifier" className="block text-sm font-medium mb-1.5 text-text-secondary">
                 E-Mail oder Benutzername
               </label>
               <input
+                id="identifier"
                 name="identifier"
                 type="text"
                 value={formData.identifier}
@@ -70,10 +71,11 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-text-secondary">
+              <label htmlFor="password" className="block text-sm font-medium mb-1.5 text-text-secondary">
                 Passwort
               </label>
               <input
+                id="password"
                 name="password"
                 type="password"
                 value={formData.password}

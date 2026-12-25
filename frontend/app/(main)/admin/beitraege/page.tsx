@@ -41,7 +41,7 @@ export default async function AdminReviewsPage() {
   const rezensionen = await getAdminRezensionen();
 
   return (
-    <main className="w-full px-4 py-10 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-10 sm:px-6 lg:px-8">
       <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-accent">
@@ -64,6 +64,6 @@ export default async function AdminReviewsPage() {
       </header>
 
       <AdminReviewList rezensionen={rezensionen} />
-    </main>
+    </div>
   );
 }

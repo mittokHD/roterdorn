@@ -1,25 +1,34 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import type { Rezension } from "@/lib/types";
 import ReviewCard from "@/components/reviews/ReviewCard";
 import EmptyState from "@/components/ui/EmptyState";
 import { SpinnerIcon } from "@/components/ui/Icons";
 
-export default function SuchePage() {
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [results, setResults] = useState<Rezension[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+interface SearchResult {
+  query: string;
+  data: Rezension[];
+  total: number;
+}
 
-  useEffect(() => {
-    const initialQuery = new URLSearchParams(window.location.search).get("q");
-    if (initialQuery) {
-      setQuery(initialQuery);
-      setDebouncedQuery(initialQuery);
-    }
-  }, []);
+const NO_RESULT: SearchResult = { query: "", data: [], total: 0 };
+
+export default function SuchePage() {
+  // useSearchParams braucht eine Suspense-Grenze, sonst ist die Seite nicht statisch baubar.
+  return (
+    <Suspense>
+      <Suche />
+    </Suspense>
+  );
+}
+
+function Suche() {
+  const initialQuery = useSearchParams().get("q") ?? "";
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
+  const [result, setResult] = useState<SearchResult>(NO_RESULT);
 
   // Debounce user input
   useEffect(() => {
@@ -31,36 +40,39 @@ export default function SuchePage() {
 
   // Fetch results when debounced query changes
   useEffect(() => {
-    if (!debouncedQuery.trim()) {
-      setResults([]);
-      setHasSearched(false);
-      return;
-    }
+    if (!debouncedQuery.trim()) return;
+
+    // Antworten auf überholte Eingaben dürfen neuere Treffer nicht überschreiben.
+    const controller = new AbortController();
 
     const performSearch = async () => {
-      setIsLoading(true);
-      setHasSearched(true);
-
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`);
+        const res = await fetch(`/api/search?q=${encodeURIComponent(debouncedQuery)}`, {
+          signal: controller.signal,
+        });
 
         if (!res.ok) throw new Error("Suche fehlgeschlagen");
 
         const data = await res.json();
-        setResults(data.data || []);
+        setResult({ query: debouncedQuery, data: data.data || [], total: data.total || 0 });
       } catch (err) {
+        if (controller.signal.aborted) return;
         console.error("Search error:", err);
-        setResults([]);
-      } finally {
-        setIsLoading(false);
+        setResult({ query: debouncedQuery, data: [], total: 0 });
       }
     };
 
     performSearch();
+    return () => controller.abort();
   }, [debouncedQuery]);
+
+  const hasSearched = Boolean(debouncedQuery.trim());
+  const isLoading = hasSearched && result.query !== debouncedQuery;
+  const { data: results, total } = result;
 
   const handleSearchClick = (e: React.FormEvent) => {
     e.preventDefault();
+    setDebouncedQuery(query);
   };
 
   return (
@@ -121,7 +133,8 @@ export default function SuchePage() {
       {!isLoading && hasSearched && results.length > 0 && (
         <>
           <p className="mb-6 text-sm text-text-muted">
-            {results.length} Ergebnis{results.length !== 1 ? "se" : ""} für &quot;{query}&quot;
+            {total} Ergebnis{total !== 1 ? "se" : ""} für &quot;{query}&quot;
+            {total > results.length && ` (die neuesten ${results.length} werden angezeigt)`}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 stagger-children">
             {results.map((rezension) => (

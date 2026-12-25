@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 import CrosspostPanel, { type CrosspostItem } from "@/components/admin/CrosspostPanel";
 import { getCurrentUserForAdmin } from "@/lib/admin-auth";
 import { SITE_URL } from "@/lib/config";
-import { getRezensionen, getStrapiMediaUrl } from "@/lib/strapi";
-import { TYPE_META } from "@/lib/constants";
-import { LEGACY_EDITORIAL_SECTIONS } from "@/lib/legacy-editorial.generated";
+import { getBeitraege, getRezensionen, getStrapiMediaUrl } from "@/lib/strapi";
+import { EDITORIAL_SECTIONS, TYPE_META } from "@/lib/constants";
+import { createExcerpt } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Crosspost",
@@ -43,7 +43,7 @@ export default async function CrosspostPage() {
   const items = await getCrosspostItems();
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <header className="mb-8">
         <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-accent">
           Administration
@@ -57,7 +57,7 @@ export default async function CrosspostPage() {
       </header>
 
       <CrosspostPanel items={items} />
-    </main>
+    </div>
   );
 }
 
@@ -65,7 +65,7 @@ async function getCrosspostItems(): Promise<CrosspostItem[]> {
   const reviewItems: CrosspostItem[] = [];
 
   try {
-    const response = await getRezensionen({ pageSize: 12 });
+    const response = await getRezensionen({ pageSize: 12, withContent: true });
     for (const rezension of response.data || []) {
       const meta = TYPE_META[rezension.type];
       const coverUrl = rezension.cover ? getStrapiMediaUrl(rezension.cover.url) : undefined;
@@ -82,21 +82,18 @@ async function getCrosspostItems(): Promise<CrosspostItem[]> {
     // The panel can still show legacy editorial entries below.
   }
 
-  const editorialItems = Object.values(LEGACY_EDITORIAL_SECTIONS)
-    .flatMap((section) => section.entries)
-    .map((entry) => {
-      const typeMeta = TYPE_META[entry.reviewType];
-      const path = entry.isReviewBacked
-        ? `/${typeMeta.slug}/${entry.slug}`
-        : `/${entry.section}/${entry.slug}`;
+  const editorialItems = (await getBeitraege()).map((entry) => {
+    const path = entry.rezension
+      ? `/${TYPE_META[entry.rezension.type].slug}/${entry.rezension.slug}`
+      : `/${entry.section}/${entry.slug}`;
 
-      return {
-        title: entry.title,
-        url: `${SITE_URL}${path}`,
-        excerpt: entry.excerpt,
-        typeLabel: entry.sectionLabel,
-      };
-    });
+    return {
+      title: entry.title,
+      url: `${SITE_URL}${path}`,
+      excerpt: entry.excerpt || "",
+      typeLabel: EDITORIAL_SECTIONS[entry.section].label,
+    };
+  });
 
   return dedupeItems([...reviewItems, ...editorialItems]);
 }
@@ -113,7 +110,7 @@ function AccessState({
   linkLabel: string;
 }) {
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-12 text-center sm:px-6 lg:px-8">
+    <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-12 text-center sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold text-text-primary">{title}</h1>
       <p className="mt-3 text-sm leading-6 text-text-muted">{description}</p>
       <Link
@@ -122,19 +119,8 @@ function AccessState({
       >
         {linkLabel}
       </Link>
-    </main>
+    </div>
   );
-}
-
-function createExcerpt(html?: string | null) {
-  if (!html) return "";
-
-  return html
-    .replace(/\[caption[^\]]*\][\s\S]*?\[\/caption\]/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 220);
 }
 
 function toAbsoluteUrl(url: string) {

@@ -2,7 +2,7 @@
 
 Monorepo für die Medienrezensions-Plattform **roterdorn.de** — Bücher, Filme, Musik, Spiele und Events.
 
-**Stack:** Next.js 15 · Strapi v5 · PostgreSQL 16 · TypeScript · Docker
+**Stack:** Next.js 16 · Strapi v5 · PostgreSQL 16 · TypeScript · Docker
 
 ---
 
@@ -16,6 +16,7 @@ Monorepo für die Medienrezensions-Plattform **roterdorn.de** — Bücher, Filme
 - [Entwicklung](#entwicklung)
 - [Testing](#testing)
 - [API & Caching](#api--caching)
+- [Git-Workflow & Releases](#git-workflow--releases)
 - [Dokumentation](#dokumentation)
 
 ---
@@ -26,7 +27,7 @@ Monorepo für die Medienrezensions-Plattform **roterdorn.de** — Bücher, Filme
 Browser
   │
   ▼
-Next.js 15 (Port 3000)          — App Router, Server Components, ISR
+Next.js 16 (Port 3000)          — App Router, Server Components, ISR
   │  Server Components           → Datenabruf direkt von Strapi (intern)
   │  API Routes (/api/*)         → Proxy mit Auth, Rate Limiting, Validierung
   │
@@ -43,7 +44,7 @@ Das Frontend spricht **nie direkt** mit Strapi aus dem Browser. Alle schreibende
 
 ## Voraussetzungen
 
-Nur **Docker Desktop** ist erforderlich. Node.js und PostgreSQL müssen nicht lokal installiert sein.
+Zum Starten genügt **Docker Desktop**. Für Legacy-Import, Tests und den Commit-Hook zusätzlich Node 22.
 
 ---
 
@@ -86,11 +87,26 @@ Nach dem ersten Start im Admin Panel:
 2. **Settings → API Tokens** → Read-only Token erstellen → in `.env` als `STRAPI_API_TOKEN` eintragen
 3. **Settings → API Tokens** → Full-access Token erstellen → in `.env` als `STRAPI_WRITE_TOKEN` eintragen
 4. **Settings → Webhooks** → Webhook anlegen:
-   - URL: `http://frontend:3000/api/revalidate`
+   - URL: `http://nextjs:3000/api/revalidate`
    - Header: `x-webhook-secret: <REVALIDATION_SECRET aus .env>`
-   - Events: `entry.publish`, `entry.unpublish`
+   - Events: alle Eintrags-Ereignisse (auch Ändern, für die Freigabe von Kommentaren)
+5. Admin-Konto für die Website: **Content Manager → User** → Konto mit einer Adresse aus `ADMIN_CROSSPOST_EMAILS` anlegen (Rolle `Authenticated`). Die öffentliche Registrierung lehnt diese Adressen ab.
 
-### 5. Projekt beenden
+### 5. Legacy-Daten importieren (einmalig)
+
+Voraussetzung: `STRAPI_WRITE_TOKEN` ist in `.env` eingetragen. Die Skripte laufen auf dem Host (Node 22) und lesen über den Dienst `mysql-legacy` den WordPress-Dump `dorn_db.sql`. Er enthält personenbezogene Daten und gehört deshalb nicht ins Repository: vorher ins Projektverzeichnis legen.
+
+```bash
+docker compose --profile migration up -d mysql-legacy
+cd migration
+npm ci
+npm start               # Rezensionen anlegen
+npm run import:legacy   # Details, Redakteure, Begriffe, Weiterleitungen, Beiträge
+```
+
+`import:legacy` kann wiederholt werden: vorhandene Werte werden nicht überschrieben. Einzige Ausnahme: unveränderte Markdown-Texte aus früheren Läufen von `migrate.js` werden durch HTML ersetzt. Aktualisierte Rezensionen werden dabei neu veröffentlicht, also vorher offene Entwurfsänderungen klären.
+
+### 6. Projekt beenden
 
 ```bash
 docker compose down          # Container stoppen (Daten bleiben erhalten)
@@ -127,7 +143,7 @@ Alle Variablen werden in einer einzigen `.env`-Datei im Root-Verzeichnis gesetzt
 | Variable | Beschreibung | Wert (lokal) |
 |---|---|---|
 | `NEXT_PUBLIC_STRAPI_URL` | Öffentliche Strapi-URL (Browser) | `http://localhost:1337` |
-| `STRAPI_INTERNAL_URL` | Docker-interne Strapi-URL (Server) | `http://roterdorn-strapi:1337` |
+| `STRAPI_INTERNAL_URL` | Docker-interne Strapi-URL (Server) | `http://strapi:1337` |
 | `STRAPI_API_TOKEN` | Read-only API Token (aus Strapi Admin) | — |
 | `STRAPI_WRITE_TOKEN` | Write API Token für Kommentare | — |
 | `REVALIDATION_SECRET` | Webhook-Secret für Cache-Invalidierung | `openssl rand -hex 32` |
@@ -137,203 +153,106 @@ Alle Variablen werden in einer einzigen `.env`-Datei im Root-Verzeichnis gesetzt
 
 ## Projektstruktur
 
-```
-roterdorn/
-├── docker-compose.yml                  Orchestrierung aller Dienste
-├── .env                                Umgebungsvariablen (nicht im Git)
-├── TECHNICAL_AUDIT.md                  Technisches Audit mit Priorisierungsliste
-├── PRAESENTATION.md                    PowerPoint-Vorlage (IHK-Dokumentation)
-│
-├── backend/                            Strapi v5 (Headless CMS)
-│   ├── config/
-│   │   ├── database.ts                 PostgreSQL-Verbindung
-│   │   ├── server.ts                   Host, Port, App-Keys
-│   │   ├── admin.ts                    Admin-Panel-Konfiguration
-│   │   └── middlewares.ts              CORS, Security-Header
-│   ├── src/
-│   │   ├── api/
-│   │   │   ├── rezension/              Content-Type: Rezension (+ Dynamic Zone)
-│   │   │   ├── kommentar/              Content-Type: Kommentar
-│   │   │   │   └── content-types/kommentar/lifecycles.ts  E-Mail bei Freischaltung
-│   │   │   ├── autor/                  Content-Type: Autor
-│   │   │   └── genre/                  Content-Type: Genre
-│   │   └── components/details/         Dynamic Zone Schemas (Buch, Film, Spiel, Musik, Event)
-│   ├── ARCHITECTURE.md                 Backend-Dokumentation
-│   └── Dockerfile.dev
-│
-├── frontend/                           Next.js 15 (App Router)
-│   ├── app/
-│   │   ├── (main)/                     Öffentliche Seiten mit gemeinsamem Layout
-│   │   │   ├── page.tsx                Startseite
-│   │   │   ├── [type]/page.tsx         Kategorieseite (Buch, Film, …)
-│   │   │   ├── [type]/[slug]/page.tsx  Rezensions-Detailseite
-│   │   │   ├── suche/page.tsx          Volltextsuche
-│   │   │   ├── login/ & registrieren/  Authentifizierung
-│   │   │   └── profil/page.tsx         Nutzerprofil & Kommentarhistorie
-│   │   └── api/
-│   │       ├── auth/                   Login, Register, Me, Logout
-│   │       ├── comments/               Kommentar einreichen (Auth + Rate Limit)
-│   │       ├── profile/comments/       Nutzer-Kommentare abrufen
-│   │       ├── search/                 Suchproxy
-│   │       └── revalidate/             ISR-Webhook-Endpunkt
-│   ├── components/
-│   │   ├── layout/                     Header, Footer, Navigation, MobileMenu
-│   │   ├── reviews/                    ReviewCard, FilterBar, DetailSection, SimilarReviews
-│   │   ├── comments/                   CommentSection, CommentForm, CommentGate
-│   │   └── ui/                         RatingBadge, TypeBadge, EmptyState, Icons, …
-│   ├── contexts/                       AuthContext, ThemeContext
-│   ├── hooks/
-│   │   ├── useFormSubmit.ts            Generischer Form-Hook (Login, Register, …)
-│   │   └── useCommentSubmit.ts         Spezialisierter Kommentar-Hook
-│   ├── lib/
-│   │   ├── strapi.ts                   Strapi API-Client (Query Builder, ISR-Tags)
-│   │   ├── types.ts                    TypeScript-Interfaces (Strapi-Wrapper, Content-Types)
-│   │   ├── config.ts                   Umgebungsvariablen (Single Source of Truth)
-│   │   ├── constants.ts                TYPE_META, NAV_ITEMS (Single Source of Truth)
-│   │   ├── schemas.ts                  Validierungsschemas (parseComment, parseLogin, …)
-│   │   ├── sanitize.ts                 HTML-Sanitizer für dangerouslySetInnerHTML
-│   │   ├── rateLimit.ts                In-Memory Rate Limiter (IP-basiert)
-│   │   ├── logger.ts                   Zentraler Error-Logger (Sentry-ready)
-│   │   └── utils.ts                    Hilfsfunktionen (formatDate, readingTime, buildReviewJsonLd)
-│   ├── e2e/                            Playwright E2E-Tests
-│   │   ├── auth.spec.ts                Login, Register, Rate Limit
-│   │   └── comments.spec.ts            Kommentar-Flow, SEO, Navigation
-│   ├── __tests__/                      Vitest Unit-Tests
-│   │   ├── utils.test.ts               formatDate, readingTime
-│   │   ├── useFormSubmit.test.ts       Hook-Zustandsübergänge
-│   │   └── schemas.test.ts             Validierungslogik
-│   ├── ARCHITECTURE.md                 Frontend-Dokumentation
-│   └── Dockerfile.dev
-│
-└── migration/                          Legacy-Datenmigrations-Tooling (einmalig)
-```
+| Pfad | Inhalt |
+|---|---|
+| `frontend/` | Next.js-Anwendung |
+| `backend/` | Strapi |
+| `migration/` | Einmaliger Import aus der WordPress-Datenbank |
+| `docs/` | Wissensbasis, siehe [Dokumentation](#dokumentation) |
+| `docker-compose.yml` | Lokale Entwicklungsumgebung |
 
 ---
 
 ## Entwicklung
 
-### Einzelne Dienste starten
-
 ```bash
-docker compose up postgres strapi    # Nur Backend-Stack
-docker compose up frontend           # Nur Frontend (setzt laufenden Strapi voraus)
+docker compose up postgres strapi    # Nur Backend
+docker compose up nextjs             # Frontend (startet Strapi mit)
+docker compose logs -f nextjs
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-### Logs beobachten
+Nach geänderten Abhängigkeiten (`package.json`) die Pakete in die Container-Volumes installieren:
 
 ```bash
-docker compose logs -f frontend      # Frontend-Logs streamen
-docker compose logs -f strapi        # Strapi-Logs streamen
+docker compose build
+docker compose run --rm nextjs npm ci
+docker compose run --rm strapi npm ci
 ```
 
-### Datenbank-Shell
-
-```bash
-docker compose exec postgres psql -U postgres -d roterdorn
-```
-
-### Strapi Content-Types anpassen
-
-Änderungen am Schema über das Strapi Admin Panel vornehmen. Strapi generiert die Migrationsdateien automatisch und startet im `develop`-Modus neu.
+Die Compose-Umgebung ist nur für die Entwicklung gedacht (`npm run dev` / `strapi develop`), nicht für den Betrieb.
 
 ---
 
 ## Testing
 
-> **Voraussetzung:** Pakete lokal installieren (außerhalb Docker, für die Testentwicklung).
->
-> ```bash
-> cd frontend
-> npm install
-> npm install -D vitest @vitejs/plugin-react @testing-library/react @testing-library/jest-dom jsdom
-> npm install -D @playwright/test && npx playwright install chromium
-> ```
+Die GitHub-Action `CI` läuft bei jedem Push (und manuell unter **Actions → CI → Run workflow**):
 
-### Unit-Tests (Vitest)
+| Job | Prüft |
+|---|---|
+| Frontend | Lint, Typen, Unit-Tests, Build |
+| Backend | Typen |
+| E2E | Strapi-Start, Migration mit erfundenen Testdaten (`migration/fixtures/`), Browser-Tests auf Desktop und Mobil |
 
-Testen isoliert: Utilities, Hooks, Validierungsschemas — ohne Browser oder Server.
+Schlägt ein Browser-Test fehl, hängen Bericht und Strapi-Log als Artefakt `e2e-bericht` am Lauf.
+
+Lokal:
 
 ```bash
 cd frontend
-
-npm test              # Watch-Mode (während der Entwicklung)
-npm run test:run      # Einmalig (für CI/CD)
-npm run coverage      # Mit Coverage-Report
+npm ci
+npm run lint
+npm run typecheck
+npm run test:run
 ```
 
-**Aktuelle Testabdeckung:**
-
-| Datei | Inhalt | Tests |
-|---|---|---|
-| `__tests__/utils.test.ts` | `formatDate`, `readingTime` | 7 |
-| `__tests__/useFormSubmit.test.ts` | Alle Status-Übergänge | 6 |
-| `__tests__/schemas.test.ts` | `parseComment`, `parseLogin`, `parseRegister` | 10 |
-
-### E2E-Tests (Playwright)
-
-Testen echte Nutzerflüsse im Browser gegen den laufenden Dev-Server.
+E2E-Tests brauchen das laufende Projekt mit mindestens einer Buch-Rezension und ein Testkonto:
 
 ```bash
-# Dev-Server muss laufen (in separatem Terminal oder via Docker)
-cd frontend
-
-npx playwright test             # Alle Tests headless
-npx playwright test --ui        # Visueller Test-Explorer (empfohlen)
-npx playwright test --headed    # Mit sichtbarem Browser (zum Debuggen)
-npx playwright test e2e/auth.spec.ts   # Einzelne Datei
+npx playwright install chromium
+E2E_USER_EMAIL=test@example.com E2E_USER_PASSWORD=... npm run test:e2e
 ```
 
-Test-Nutzer für E2E konfigurieren (in `frontend/.env.test.local`):
-
-```bash
-E2E_USER_EMAIL=test@roterdorn.de
-E2E_USER_PASSWORD=deinTestPasswort
-```
+Sie legen Testkommentare an; nicht gegen die Produktion ausführen.
 
 ---
 
 ## API & Caching
 
-### ISR — Incremental Static Regeneration
-
-Seiten werden statisch generiert und über **Cache-Tags** invalidiert:
-
-```
-Strapi Publish-Event
-  → Webhook POST /api/revalidate
-  → revalidateTag("rezensionen")
-  → Nächster Request baut Seite neu
-```
-
-Manuelle Invalidierung (z. B. nach Bulk-Import):
+Abfragen an Strapi werden gecacht (5 Minuten bis 1 Stunde) und per Webhook sofort verworfen. Manuell, z. B. nach einem Import:
 
 ```bash
-curl -X POST http://localhost:3000/api/revalidate \
-  -H "Content-Type: application/json" \
-  -d '{"secret":"<REVALIDATION_SECRET>"}'
+curl -X POST http://localhost:3000/api/revalidate -H "x-webhook-secret: <REVALIDATION_SECRET>"
 ```
 
-### Sicherheitsschichten
+### Sicherheit
 
 | Schicht | Maßnahme |
 |---|---|
-| Auth | httpOnly-Cookie (kein JS-Zugriff auf JWT) |
-| Rate Limiting | `/api/comments` 5/min · `/api/auth/login` 10/min · `/api/auth/register` 3/min |
-| Validierung | `lib/schemas.ts` — typsichere Eingabevalidierung auf allen Schreib-Routes |
-| XSS | `lib/sanitize.ts` — HTML-Sanitizer vor `dangerouslySetInnerHTML` |
-| Spam | Honeypot-Feld im Kommentarformular |
-| CORS | Strapi erlaubt nur den konfigurierten Frontend-Origin |
+| Sitzung | httpOnly-Cookie |
+| Rate Limit | Kommentare 5/min, Login 10/min (je IP und je Konto), Registrierung 3/min |
+| Eingaben | `lib/schemas.ts` |
+| XSS | Allowlist-Sanitizer (`sanitize-html`) für CMS-HTML |
+| Admin | Adressen aus `ADMIN_CROSSPOST_EMAILS`, gegen Selbstregistrierung gesperrt |
+| Spam | Honeypot im Kommentarformular, Freigabe durch die Redaktion |
+
+---
+
+## Git-Workflow & Releases
+
+`main` enthält den veröffentlichten Stand, `dev` die laufende Arbeit. Arbeitsbranches zweigen von `dev` ab. Commit-Nachrichten folgen Conventional Commits; den lokalen Prüf-Hook einmal aktivieren:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Ein Merge von `dev` nach `main` (mit Merge-Commit) erzeugt automatisch eine SemVer-Version samt GitHub-Release. Details: [Git-Workflow](./docs/playbooks/git-workflow.md), [Release](./docs/playbooks/release.md).
 
 ---
 
 ## Dokumentation
 
-| Datei | Inhalt |
-|---|---|
-| [`TECHNICAL_AUDIT.md`](./TECHNICAL_AUDIT.md) | Priorisiertes Audit (HIGH/MEDIUM/LOW) mit Code-Beispielen |
-| [`frontend/ARCHITECTURE.md`](./frontend/ARCHITECTURE.md) | Schichtenmodell, alle `lib/`-Module, Auth-Flow, Design-System |
-| [`backend/ARCHITECTURE.md`](./backend/ARCHITECTURE.md) | Content-Types, REST-API-Referenz, RBAC, Docker-Integration |
-| [`PRAESENTATION.md`](./PRAESENTATION.md) | PowerPoint-Vorlage (33 Folien, IHK-Inhaltsverzeichnis) |
+Die ausführliche Doku liegt in [`docs/`](./docs/index.md) im Open Knowledge Format. Anleitung für KI-Agenten: [AGENTS.md](./AGENTS.md).
 
 ---
 

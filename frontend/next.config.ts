@@ -22,11 +22,23 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   async rewrites() {
     return [
       {
         source: "/uploads/:path*",
-        destination: "http://strapi:1337/uploads/:path*",
+        destination: `${process.env.STRAPI_INTERNAL_URL || strapiUrl.origin}/uploads/:path*`,
       },
     ];
   },

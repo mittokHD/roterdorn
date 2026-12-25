@@ -53,6 +53,8 @@ backend/build/
 backend/dist/
 backend/.cache/
 backend/.tmp/
+backend/.strapi/
+backend/.strapi-updater.json
 backend/public/uploads/
 
 
@@ -64,3 +66,11 @@ docker-data/
 *.cert
 *.cer
 
+
+# Testläufe
+frontend/e2e/.auth/
+frontend/playwright-report/
+frontend/test-results/
+
+# Erfundene Testdaten gehören ins Repository
+!migration/fixtures/*.sql

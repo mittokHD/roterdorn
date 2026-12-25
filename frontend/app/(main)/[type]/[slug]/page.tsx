@@ -5,31 +5,28 @@ import type { Metadata } from "next";
 import { getRezensionBySlug, getStrapiMediaUrl } from "@/lib/strapi";
 import { renderReviewHtml } from "@/lib/review-html";
 import { TYPE_SLUG_MAP } from "@/lib/types";
-import { TYPE_META } from "@/lib/constants";
-import { LEGACY_REVIEW_DETAILS } from "@/lib/legacy-review-details.generated";
-import { LEGACY_REVIEW_SLUG_ALIASES } from "@/lib/legacy-review-aliases.generated";
-import { LEGACY_AFFILIATE_LINKS } from "@/lib/legacy-editorial.generated";
+import { TAXONOMIES, TYPE_META } from "@/lib/constants";
 import { formatDate, readingTime, buildReviewJsonLd } from "@/lib/utils";
 import { SITE_URL } from "@/lib/config";
-import { getCurrentUserForAdmin } from "@/lib/admin-auth";
+import AdminEditLink from "@/components/admin/AdminEditLink";
 import RatingBadge from "@/components/ui/RatingBadge";
 import TypeBadge from "@/components/ui/TypeBadge";
 import DetailSection from "@/components/reviews/DetailSection";
 import AffiliateLinksBox from "@/components/reviews/AffiliateLinksBox";
 import CommentSection from "@/components/comments/CommentSection";
 import SimilarReviews from "@/components/reviews/SimilarReviews";
+import TaxonomyPage, { generateTaxonomyMetadata } from "@/components/taxonomy/TaxonomyPage";
 
 interface PageProps {
   params: Promise<{ type: string; slug: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
-  const canonicalSlug = LEGACY_REVIEW_SLUG_ALIASES[slug]?.slug || slug;
+  const { type, slug } = await params;
+  if (TAXONOMIES.has(type)) return generateTaxonomyMetadata(type, slug);
 
   try {
-    const response = await getRezensionBySlug(canonicalSlug);
-    const rezension = response.data?.[0];
+    const rezension = await getRezensionBySlug(slug);
     if (!rezension) return {};
 
     const ratingText = rezension.rating != null ? ` — Bewertung: ${rezension.rating}/10` : "";
@@ -59,22 +56,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function RezensionPage({ params }: PageProps) {
   const { type, slug } = await params;
 
+  if (TAXONOMIES.has(type)) return <TaxonomyPage taxonomy={type} term={slug} />;
+
   // Validate type
   if (!TYPE_SLUG_MAP[type]) notFound();
 
-  let rezension;
-  try {
-    const response = await getRezensionBySlug(slug);
-    rezension = response.data?.[0];
-  } catch {
-    rezension = null;
-  }
+  // Fehler nicht abfangen: Ein CMS-Ausfall darf nicht als "404" erscheinen.
+  const rezension = await getRezensionBySlug(slug);
 
   if (!rezension) {
-    const alias = LEGACY_REVIEW_SLUG_ALIASES[slug];
-    if (alias) {
-      redirect(`/${TYPE_META[alias.type].slug}/${alias.slug}`);
-    }
     notFound();
   }
 
@@ -84,16 +74,10 @@ export default async function RezensionPage({ params }: PageProps) {
   }
 
   const coverUrl = getStrapiMediaUrl(rezension.cover?.url);
-  const legacyDetails = LEGACY_REVIEW_DETAILS[rezension.slug];
-  const affiliateLinks = [
-    ...(LEGACY_AFFILIATE_LINKS[rezension.slug] || LEGACY_AFFILIATE_LINKS[slug] || []),
-    ...(rezension.affiliateLinks || []),
-  ];
-  const publishedAt = legacyDetails?.publishedAt || rezension.publishedAt || rezension.updatedAt || rezension.createdAt;
+  const publishedAt = rezension.originalPublishedAt || rezension.publishedAt || rezension.updatedAt || rezension.createdAt;
   const publishDate = formatDate(publishedAt);
-  const editorName = rezension.autor?.name || legacyDetails?.editor;
+  const editorName = rezension.autor?.name;
   const meta = TYPE_META[rezension.type];
-  const user = await getCurrentUserForAdmin();
 
   return (
     <article className="animate-fade-in-up">
@@ -135,14 +119,7 @@ export default async function RezensionPage({ params }: PageProps) {
               · Redakteur: {editorName}
             </span>
           )}
-          {user?.isAdmin && (
-            <Link
-              href={`/admin/beitraege/${rezension.documentId}/bearbeiten`}
-              className="inline-flex items-center rounded-lg border border-border-subtle bg-surface-tertiary px-3 py-1.5 text-sm font-semibold text-text-accent transition-colors hover:border-border-hover hover:text-brand-400"
-            >
-              Beitrag bearbeiten
-            </Link>
-          )}
+          <AdminEditLink documentId={rezension.documentId} />
         </div>
 
         {/* Title */}
@@ -192,20 +169,19 @@ export default async function RezensionPage({ params }: PageProps) {
         )}
 
         {/* Details (Dynamic Zone) */}
-        {((rezension.details && rezension.details.length > 0) || legacyDetails?.rows.length || rezension.extraDetails?.length) && (
+        {Boolean(rezension.details?.length || rezension.extraDetails?.length) && (
           <div className="mb-10">
             <DetailSection
               details={rezension.details || []}
               type={rezension.type}
-              legacyDetails={legacyDetails}
-              customRows={rezension.extraDetails || []}
+              rows={rezension.extraDetails || []}
               coverUrl={rezension.cover ? coverUrl : undefined}
               coverAlt={rezension.cover?.alternativeText || rezension.title}
             />
           </div>
         )}
 
-        <AffiliateLinksBox links={affiliateLinks} />
+        <AffiliateLinksBox links={rezension.affiliateLinks || []} />
 
         {/* Rich Text Content */}
         <div
@@ -221,9 +197,7 @@ export default async function RezensionPage({ params }: PageProps) {
         {/* Comments */}
         <CommentSection
           rezensionId={rezension.documentId}
-          kommentare={
-            rezension.kommentare?.filter((k) => k.isApproved) || []
-          }
+          kommentare={rezension.kommentare || []}
         />
 
         {/* Similar Reviews */}
@@ -246,7 +220,7 @@ export default async function RezensionPage({ params }: PageProps) {
         dangerouslySetInnerHTML={{
           __html: buildReviewJsonLd({
             title: rezension.title,
-            coverUrl,
+            coverUrl: rezension.cover ? new URL(coverUrl, SITE_URL).href : undefined,
             rating: rezension.rating,
             authorName: editorName || "Roterdorn",
             publishedAt,

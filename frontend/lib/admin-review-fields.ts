@@ -55,7 +55,7 @@ export const DETAIL_FIELDS: Record<RezensionType, AdminDetailField[]> = {
   ],
   Spiel: [
     { name: "kategorie", label: "Kategorie" },
-    { name: "autor", label: "Autor" },
+    { name: "spielautor", label: "Autor" },
     { name: "publisher", label: "Verlag / Publisher", mapsToComponent: true },
     { name: "developer", label: "Entwickler", mapsToComponent: true },
     { name: "genre", label: "Genre" },
@@ -80,3 +80,23 @@ export const DETAIL_FIELDS: Record<RezensionType, AdminDetailField[]> = {
     { name: "genre", label: "Eventgenre" },
   ],
 };
+
+/**
+ * Wandelt einen gespeicherten Zeilenwert in das Format des Formularfelds um
+ * (Altdaten: "17.02.2016", "FSK 12"). Liefert "", wenn das Feld ihn nicht darstellen kann.
+ */
+export function toInputValue(field: AdminDetailField, stored: string): string {
+  const value = stored.replace(/\r\n/g, "\n").trim();
+
+  if (field.input === "date") {
+    const german = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    const iso = german ? `${german[3]}-${german[2]}-${german[1]}` : value;
+    return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : "";
+  }
+  if (field.input === "number") return /^\d+$/.test(value) ? value : "";
+  if (field.input === "select") {
+    const option = value.replace(/^FSK\s*/i, "");
+    return field.options?.includes(option) ? option : "";
+  }
+  return value;
+}

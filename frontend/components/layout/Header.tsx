@@ -132,7 +132,8 @@ export default function Header() {
             <button
               className="2xl:hidden rounded-lg p-2 transition-colors text-text-secondary bg-surface-tertiary"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Menü öffnen"
+              aria-label={mobileMenuOpen ? "Menü schließen" : "Menü öffnen"}
+              aria-expanded={mobileMenuOpen}
               id="mobile-menu-toggle"
             >
               {mobileMenuOpen ? <CloseIcon /> : <MenuIcon />}
