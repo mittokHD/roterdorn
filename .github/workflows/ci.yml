@@ -1,9 +1,11 @@
 name: CI
 
 on:
+  # Pull Requests prüfen den Merge-Stand, Pushes nur noch die Hauptbranches.
   push:
-  # Eigene Branches laufen schon über "push"; hier nur Beiträge aus Forks.
+    branches: [main, dev]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +19,6 @@ concurrency:
 jobs:
   docs:
     name: Doku (OKF-Bundle)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -25,7 +26,6 @@ jobs:
 
   frontend:
     name: Frontend (Lint, Typen, Unit-Tests, Build)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,7 +45,6 @@ jobs:
 
   backend:
     name: Backend (Typen)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -62,7 +61,6 @@ jobs:
 
   e2e:
     name: E2E (Migration, Strapi, Browser)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -173,6 +171,71 @@ jobs:
             frontend/test-results
             strapi.log
           retention-days: 7
+
+  review:
+    name: Gemini Review
+    # Forks und Dependabot erhalten keine Secrets.
+    if: >-
+      github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      verdict: ${{ steps.review.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: review
+        run: node .github/scripts/gemini-review.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+
+  # Nur nach dev. main bleibt manuell, weil jeder Merge dort ein Release erzeugt.
+  automerge:
+    name: Auto-Merge nach dev
+    needs: [docs, frontend, backend, e2e, review]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'dev' &&
+      needs.review.outputs.verdict == 'approve'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Skript aus dem Zielbranch, nicht aus dem PR.
+          ref: ${{ github.base_ref }}
+          fetch-depth: 0
+      # Titel und SHAs nur über Umgebungsvariablen übergeben (kein Einschleusen in die Shell).
+      - name: Mergen
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          if [ ! -f .github/scripts/auto-merge.mjs ]; then
+            echo "::notice::Im Zielbranch gibt es noch kein Auto-Merge."
+            exit 0
+          fi
+          node .github/scripts/auto-merge.mjs
 
   # Nur auf main und erst, wenn alle Prüfungen grün sind.
   release:

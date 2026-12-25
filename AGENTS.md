@@ -24,6 +24,7 @@ Abhängigkeiten immer mit `npm ci`. E2E-Tests und Starten: [docs/playbooks/](doc
 
 - `main` enthält Releases, `dev` ist die Integration. Arbeitsbranches (`feat/…`, `fix/…`, `chore/…`) zweigen von `dev` ab, Pull Requests gehen nach `dev`.
 - Nicht direkt auf `main` oder `dev` committen, keine Historie umschreiben.
+- Ein PR nach `dev` wird bei grüner CI und Gemini-Freigabe automatisch gemergt. Unfertiges als Draft öffnen.
 - Commit-Nachrichten und PR-Titel nach Conventional Commits, Details in [docs/playbooks/git-workflow.md](docs/playbooks/git-workflow.md).
 - Versionen vergibt die Pipeline. Keine Tags setzen, keine `version`-Felder anpassen.
 
