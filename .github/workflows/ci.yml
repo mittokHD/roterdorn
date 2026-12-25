@@ -11,9 +11,18 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Auf main läuft ein Release; den darf kein neuer Push abbrechen.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  docs:
+    name: Doku (OKF-Bundle)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: node .github/scripts/docs-check.mjs
+
   frontend:
     name: Frontend (Lint, Typen, Unit-Tests, Build)
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
@@ -164,3 +173,26 @@ jobs:
             frontend/test-results
             strapi.log
           retention-days: 7
+
+  # Nur auf main und erst, wenn alle Prüfungen grün sind.
+  release:
+    name: Release (SemVer)
+    needs: [docs, frontend, backend, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: .github/release/package-lock.json
+      - run: npm ci
+        working-directory: .github/release
+      - run: .github/release/node_modules/.bin/semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
