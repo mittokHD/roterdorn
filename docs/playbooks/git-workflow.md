@@ -27,7 +27,7 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 
 A pull request from a branch of this repository into `dev` is merged with a merge commit if all of this holds:
 
-- Docs, frontend, backend and E2E are green.
+- All CI jobs (docs, frontend, backend, E2E, audit) are green.
 - Title and commits follow Conventional Commits.
 - `dev` has not changed since the test run (otherwise "Update branch").
 - The PR changes nothing under `.github/`.
@@ -37,7 +37,10 @@ Otherwise the PR stays open and a comment names the reason, for failed checks wi
 - **Open unfinished work as a draft.** Drafts are not merged.
 - Nothing is ever merged into `main` automatically.
 - There is no review: whatever the checks do not cover lands in `dev` unread.
-- The `.github/` lock protects against mistakes, not against intent: anyone with write access can change the pipeline.
+- CodeQL runs separately and does not block the merge.
+- The check runs from `main` (`automerge.yml`, `workflow_run`), so a PR cannot change the rules for itself. Changes to the rules take effect with the next release.
+- The `.github/` lock does not replace branch protection: without it, anyone with write access can still push directly or add workflows.
+- Dependabot PRs are merged by hand.
 
 # Hotfix
 
