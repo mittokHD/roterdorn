@@ -70,10 +70,11 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-text-secondary">
+              <label htmlFor="username" className="block text-sm font-medium mb-1.5 text-text-secondary">
                 Benutzername
               </label>
               <input
+                id="username"
                 name="username"
                 type="text"
                 value={formData.username}
@@ -85,10 +86,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-text-secondary">
+              <label htmlFor="email" className="block text-sm font-medium mb-1.5 text-text-secondary">
                 E-Mail
               </label>
               <input
+                id="email"
                 name="email"
                 type="email"
                 value={formData.email}
@@ -100,10 +102,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-text-secondary">
+              <label htmlFor="password" className="block text-sm font-medium mb-1.5 text-text-secondary">
                 Passwort
               </label>
               <input
+                id="password"
                 name="password"
                 type="password"
                 value={formData.password}
@@ -115,10 +118,11 @@ export default function RegisterPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-1.5 text-text-secondary">
+              <label htmlFor="passwordConfirm" className="block text-sm font-medium mb-1.5 text-text-secondary">
                 Passwort bestätigen
               </label>
               <input
+                id="passwordConfirm"
                 name="passwordConfirm"
                 type="password"
                 value={formData.passwordConfirm}

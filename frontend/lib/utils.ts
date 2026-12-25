@@ -36,12 +36,12 @@ export function readingTime(html: string): number {
  */
 export function buildReviewJsonLd(params: {
   title: string;
-  coverUrl: string;
+  coverUrl?: string;
   rating: number | null;
   authorName: string;
   publishedAt: string;
 }): string {
-  return JSON.stringify({
+  const json = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Review",
     itemReviewed: {
@@ -67,4 +67,19 @@ export function buildReviewJsonLd(params: {
     },
     datePublished: params.publishedAt,
   });
+
+  // "<" maskieren, sonst beendet ein "</script>" im Titel den Script-Block.
+  return json.replace(/</g, "\\u003c");
+}
+
+/** Kurzer Klartext-Auszug aus CMS-HTML (für Crossposting). */
+export function createExcerpt(html?: string | null): string {
+  if (!html) return "";
+
+  return html
+    .replace(/\[caption[^\]]*\][\s\S]*?\[\/caption\]/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 220);
 }

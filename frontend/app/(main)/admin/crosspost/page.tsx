@@ -5,6 +5,7 @@ import { getCurrentUserForAdmin } from "@/lib/admin-auth";
 import { SITE_URL } from "@/lib/config";
 import { getBeitraege, getRezensionen, getStrapiMediaUrl } from "@/lib/strapi";
 import { EDITORIAL_SECTIONS, TYPE_META } from "@/lib/constants";
+import { createExcerpt } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Crosspost",
@@ -64,7 +65,7 @@ async function getCrosspostItems(): Promise<CrosspostItem[]> {
   const reviewItems: CrosspostItem[] = [];
 
   try {
-    const response = await getRezensionen({ pageSize: 12 });
+    const response = await getRezensionen({ pageSize: 12, withContent: true });
     for (const rezension of response.data || []) {
       const meta = TYPE_META[rezension.type];
       const coverUrl = rezension.cover ? getStrapiMediaUrl(rezension.cover.url) : undefined;
@@ -120,17 +121,6 @@ function AccessState({
       </Link>
     </main>
   );
-}
-
-function createExcerpt(html?: string | null) {
-  if (!html) return "";
-
-  return html
-    .replace(/\[caption[^\]]*\][\s\S]*?\[\/caption\]/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 220);
 }
 
 function toAbsoluteUrl(url: string) {

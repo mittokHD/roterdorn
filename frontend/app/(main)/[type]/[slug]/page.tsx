@@ -8,7 +8,7 @@ import { TYPE_SLUG_MAP } from "@/lib/types";
 import { TAXONOMIES, TYPE_META } from "@/lib/constants";
 import { formatDate, readingTime, buildReviewJsonLd } from "@/lib/utils";
 import { SITE_URL } from "@/lib/config";
-import { getCurrentUserForAdmin } from "@/lib/admin-auth";
+import AdminEditLink from "@/components/admin/AdminEditLink";
 import RatingBadge from "@/components/ui/RatingBadge";
 import TypeBadge from "@/components/ui/TypeBadge";
 import DetailSection from "@/components/reviews/DetailSection";
@@ -26,8 +26,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (TAXONOMIES.has(type)) return generateTaxonomyMetadata(type, slug);
 
   try {
-    const response = await getRezensionBySlug(slug);
-    const rezension = response.data?.[0];
+    const rezension = await getRezensionBySlug(slug);
     if (!rezension) return {};
 
     const ratingText = rezension.rating != null ? ` — Bewertung: ${rezension.rating}/10` : "";
@@ -62,13 +61,8 @@ export default async function RezensionPage({ params }: PageProps) {
   // Validate type
   if (!TYPE_SLUG_MAP[type]) notFound();
 
-  let rezension;
-  try {
-    const response = await getRezensionBySlug(slug);
-    rezension = response.data?.[0];
-  } catch {
-    rezension = null;
-  }
+  // Fehler nicht abfangen: Ein CMS-Ausfall darf nicht als "404" erscheinen.
+  const rezension = await getRezensionBySlug(slug);
 
   if (!rezension) {
     notFound();
@@ -84,7 +78,6 @@ export default async function RezensionPage({ params }: PageProps) {
   const publishDate = formatDate(publishedAt);
   const editorName = rezension.autor?.name;
   const meta = TYPE_META[rezension.type];
-  const user = await getCurrentUserForAdmin();
 
   return (
     <article className="animate-fade-in-up">
@@ -126,14 +119,7 @@ export default async function RezensionPage({ params }: PageProps) {
               · Redakteur: {editorName}
             </span>
           )}
-          {user?.isAdmin && (
-            <Link
-              href={`/admin/beitraege/${rezension.documentId}/bearbeiten`}
-              className="inline-flex items-center rounded-lg border border-border-subtle bg-surface-tertiary px-3 py-1.5 text-sm font-semibold text-text-accent transition-colors hover:border-border-hover hover:text-brand-400"
-            >
-              Beitrag bearbeiten
-            </Link>
-          )}
+          <AdminEditLink documentId={rezension.documentId} />
         </div>
 
         {/* Title */}
@@ -183,7 +169,7 @@ export default async function RezensionPage({ params }: PageProps) {
         )}
 
         {/* Details (Dynamic Zone) */}
-        {((rezension.details && rezension.details.length > 0) || rezension.extraDetails?.length) && (
+        {Boolean(rezension.details?.length || rezension.extraDetails?.length) && (
           <div className="mb-10">
             <DetailSection
               details={rezension.details || []}
@@ -211,9 +197,7 @@ export default async function RezensionPage({ params }: PageProps) {
         {/* Comments */}
         <CommentSection
           rezensionId={rezension.documentId}
-          kommentare={
-            rezension.kommentare?.filter((k) => k.isApproved) || []
-          }
+          kommentare={rezension.kommentare || []}
         />
 
         {/* Similar Reviews */}
@@ -236,7 +220,7 @@ export default async function RezensionPage({ params }: PageProps) {
         dangerouslySetInnerHTML={{
           __html: buildReviewJsonLd({
             title: rezension.title,
-            coverUrl,
+            coverUrl: rezension.cover ? new URL(coverUrl, SITE_URL).href : undefined,
             rating: rezension.rating,
             authorName: editorName || "Roterdorn",
             publishedAt,

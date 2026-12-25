@@ -1,4 +1,5 @@
 // Liest die Legacy-Daten aus der WordPress-Datenbank. Schreibt nichts.
+import { wpAutop } from "./wp-html.js";
 
 const POST_TYPES = ["post", "buch", "film", "musik", "spiel", "event"];
 
@@ -44,7 +45,9 @@ const categoryTypeMap = {
   5: "Event",
 };
 
-const eventCategoryIds = new Set([5, 1387, 2426, 3373]);
+const eventGenres = { 5: "Konzert", 1387: "Lesung", 2426: "Veranstaltungen", 3373: "Theater" };
+
+const eventCategoryIds = new Set(Object.keys(eventGenres).map(Number));
 
 const rowsByPostType = {
   buch: [
@@ -323,8 +326,15 @@ export async function extractLegacyData(connection) {
       }
     }
 
+    const genreNames = type === "Event"
+      ? [...(categoryIdsByPost.get(post.ID) || [])].map((id) => eventGenres[id]).filter(Boolean)
+      : type === "Musik" && terms.musiker ? ["Musiker"] : [];
+
     reviews.push({
       id: post.ID,
+      genreNames,
+      rawContent: post.post_content || "",
+      content: wpAutop(post.post_content),
       title: post.post_title,
       // Reihenfolge wie in migrate.js: Suffix-Variante zuerst, sie ist eindeutig.
       slugCandidates: [...new Set([

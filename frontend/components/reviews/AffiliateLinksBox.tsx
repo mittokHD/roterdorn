@@ -15,7 +15,7 @@ export default function AffiliateLinksBox({ links }: AffiliateLinksBoxProps) {
             Bezugslink
           </h2>
           <p className="mt-1 text-sm leading-6 text-text-muted">
-            Dieser Beitrag enthält einen Affiliate-Link aus der Legacy-Datenbank.
+            Dieser Beitrag enthält Affiliate-Links.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

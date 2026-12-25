@@ -1,59 +1,45 @@
 import type { Event } from "@strapi/database/dist/lifecycles";
 
-// Fires when a Kommentar entry is updated in Strapi (e.g., isApproved toggled in Admin).
-// Sends an email notification to the comment author when their comment is approved.
-//
-// Prerequisites (configure in Strapi Admin → Settings → Email):
-//   - Set up an email provider plugin, e.g. @strapi/provider-email-sendgrid
-//     or @strapi/provider-email-nodemailer for SMTP.
-//   - Set DEFAULT_FROM and DEFAULT_REPLYTO in the backend .env file.
+/**
+ * Benachrichtigt den Verfasser, sobald sein Kommentar freigeschaltet wird.
+ * Für den Versand muss ein E-Mail-Provider konfiguriert sein (config/plugins.ts).
+ */
+const UID = 'api::kommentar.kommentar';
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
 
 export default {
+  async beforeUpdate(event: Event) {
+    // Vorherigen Stand merken: Der Admin sendet beim Speichern alle Felder mit.
+    const previous = await strapi.db.query(UID).findOne({ where: event.params.where });
+    event.state.wasApproved = previous?.isApproved === true;
+  },
+
   async afterUpdate(event: Event) {
-    const { result, params } = event;
-
-    // Only act when isApproved was explicitly set to true in this update
-    const wasJustApproved =
-      params.data?.isApproved === true && result.isApproved === true;
-
-    if (!wasJustApproved) return;
-
-    // Fetch full comment with user relation to get the email address
-    const kommentar = await strapi.entityService.findOne(
-      "api::kommentar.kommentar",
-      result.id,
-      { populate: ["user", "rezension"] }
-    );
-
-    const userEmail = (kommentar as any)?.user?.email;
-    const rezensionTitle = (kommentar as any)?.rezension?.title ?? "eine Rezension";
-
-    if (!userEmail) return;
+    if (event.state.wasApproved || event.result?.isApproved !== true) return;
 
     try {
-      await strapi.plugins["email"].services.email.send({
-        to: userEmail,
-        subject: "Dein Kommentar wurde freigeschaltet – roterdorn.de",
-        text: [
-          `Hallo ${(kommentar as any)?.name ?? ""},`,
-          "",
-          `Dein Kommentar zu "${rezensionTitle}" wurde von unserem Team freigegeben und ist jetzt öffentlich sichtbar.`,
-          "",
-          "Viele Grüße",
-          "Das roterdorn-Team",
-        ].join("\n"),
-        html: `
-          <p>Hallo ${(kommentar as any)?.name ?? ""},</p>
-          <p>
-            Dein Kommentar zu <strong>${rezensionTitle}</strong> wurde von unserem Team
-            freigegeben und ist jetzt öffentlich sichtbar.
-          </p>
-          <p>Viele Grüße<br>Das roterdorn-Team</p>
-        `,
+      const kommentar = await strapi.db.query(UID).findOne({
+        where: { id: event.result.id },
+        populate: ['user', 'rezension'],
+      });
+      const to = kommentar?.user?.email;
+      if (!to) return;
+
+      const name = kommentar.name ?? '';
+      const title = kommentar.rezension?.title ?? 'eine Rezension';
+
+      await strapi.plugin('email').service('email').send({
+        to,
+        subject: 'Dein Kommentar wurde freigeschaltet – roterdorn.de',
+        text: `Hallo ${name},\n\ndein Kommentar zu "${title}" wurde freigegeben und ist jetzt öffentlich sichtbar.\n\nViele Grüße\nDas roterdorn-Team`,
+        html: `<p>Hallo ${escapeHtml(name)},</p><p>dein Kommentar zu <strong>${escapeHtml(title)}</strong> wurde freigegeben und ist jetzt öffentlich sichtbar.</p><p>Viele Grüße<br>Das roterdorn-Team</p>`,
       });
     } catch (err) {
-      // Email failure should not break the update — log and continue.
-      strapi.log.error("Kommentar-Benachrichtigung fehlgeschlagen:", err);
+      // Ein Mailfehler darf die Freischaltung nicht verhindern.
+      strapi.log.error('Kommentar-Benachrichtigung fehlgeschlagen:', err);
     }
   },
 };

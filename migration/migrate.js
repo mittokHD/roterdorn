@@ -1,7 +1,7 @@
 import mysql from 'mysql2/promise';
-import TurndownService from 'turndown';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { wpAutop } from './wp-html.js';
 
 // --- Pfad-Konfiguration ---
 const __filename = fileURLToPath(import.meta.url);
@@ -28,10 +28,9 @@ const {
 const STRAPI_URL =
   STRAPI_MIGRATION_URL || `${NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337'}/api`;
 
-const turndownService = new TurndownService();
-
 async function main() {
   let connection;
+  let failed = false;
   try {
     console.log('🔄 Verbinde zur WordPress Datenbank...');
     connection = await mysql.createConnection({
@@ -76,16 +75,13 @@ async function main() {
         `, [post.ID]);
         const categoryIds = categoryRows.map((row) => Number(row.term_id));
 
-        // HTML -> Markdown
-        const contentMarkdown = turndownService.turndown(post.post_content || '');
-
         // Typ-Mapping
         let strapiType = mapPostType(post.post_type, meta, categoryIds);
 
         const generatedSlug = generateSlug(post.post_title);
 
         // Prüfen ob der Eintrag schon existiert (anhand des Slugs)
-        const checkRes = await fetch(`${STRAPI_URL}/rezensionen?filters[slug][$eq]=${generatedSlug}&publicationState=preview`, {
+        const checkRes = await fetch(`${STRAPI_URL}/rezensionen?filters[slug][$eq]=${generatedSlug}&status=draft`, {
           headers: { Authorization: `Bearer ${STRAPI_TOKEN}` }
         });
         const checkData = await checkRes.json();
@@ -107,7 +103,7 @@ async function main() {
           data: {
             title: post.post_title,
             slug: generatedSlug,
-            content: contentMarkdown,
+            content: wpAutop(post.post_content),
             rating: Number.isFinite(parsedRating) ? parsedRating : null,
             type: strapiType,
             publishedAt: new Date(post.post_date).toISOString(),
@@ -150,6 +146,7 @@ async function main() {
           }
 
           if (!strapiRes.ok) {
+            failed = true;
             console.error(`❌ Strapi Fehler [${post.ID}]:`, JSON.stringify(errInfo.error || errInfo));
           } else {
             console.log(`✅ Erfolg (Suffix hinzugefügt): ${post.post_title}`);
@@ -158,15 +155,17 @@ async function main() {
           console.log(`✅ Erfolg: ${post.post_title}`);
         }
       } catch (err) {
+        failed = true;
         console.error(`❌ Fehler im Loop bei ID ${post.ID}:`, err.message);
       }
     }
   } catch (err) {
+    failed = true;
     console.error('❌ Kritischer Verbindungsfehler:', err);
   } finally {
     if (connection) await connection.end();
     console.log('\n🎉 Migration beendet.');
-    process.exit(0);
+    process.exit(failed ? 1 : 0);
   }
 }
 

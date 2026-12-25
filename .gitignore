@@ -66,3 +66,8 @@ docker-data/
 *.cert
 *.cer
 
+
+# Testläufe
+frontend/e2e/.auth/
+frontend/playwright-report/
+frontend/test-results/

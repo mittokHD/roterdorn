@@ -2,6 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { SITE_URL, STRAPI_API_TOKEN, STRAPI_INTERNAL_URL, STRAPI_WRITE_TOKEN } from "@/lib/config";
 import { TYPE_META } from "@/lib/constants";
 import { DETAIL_FIELDS, toInputValue } from "@/lib/admin-review-fields";
+import { createExcerpt } from "@/lib/utils";
 import type { AffiliateLink, Autor, Genre, Rezension, RezensionType, DetailRow, StrapiMedia, StrapiResponse, StrapiSingleResponse } from "@/lib/types";
 
 const ADMIN_REVIEW_POPULATE = [
@@ -39,30 +40,17 @@ export interface AdminReviewSaveResult {
 }
 
 export async function getAdminRezensionen(): Promise<AdminReviewSummary[]> {
-  const draftQuery = [
-    ADMIN_REVIEW_POPULATE,
-    "status=draft",
-    "sort=updatedAt:desc",
-    "pagination[pageSize]=200",
-  ].join("&");
-  const publishedQuery = [
-    "fields[0]=documentId",
-    "fields[1]=publishedAt",
-    "pagination[pageSize]=200",
-  ].join("&");
-
-  const [draftResponse, publishedResponse] = await Promise.all([
-    strapiFetch<StrapiResponse<Rezension>>(`/rezensionen?${draftQuery}`, { method: "GET" }),
-    strapiFetch<StrapiResponse<Pick<Rezension, "documentId" | "publishedAt">>>(
-      `/rezensionen?${publishedQuery}`,
-      { method: "GET" },
+  const [drafts, published] = await Promise.all([
+    strapiFetchAll<Rezension>(`/rezensionen?${ADMIN_REVIEW_POPULATE}&status=draft&sort=updatedAt:desc`),
+    strapiFetchAll<Pick<Rezension, "documentId" | "publishedAt">>(
+      "/rezensionen?fields[0]=documentId&fields[1]=publishedAt",
     ),
   ]);
   const publishedByDocumentId = new Map(
-    (publishedResponse.data || []).map((item) => [item.documentId, item.publishedAt]),
+    published.map((item) => [item.documentId, item.publishedAt]),
   );
 
-  return (draftResponse.data || []).map((item) => {
+  return drafts.map((item) => {
     const publishedAt = publishedByDocumentId.get(item.documentId) || null;
 
     return {
@@ -125,6 +113,10 @@ export async function saveAdminRezension(formData: FormData, documentId?: string
   };
 
   if (coverId) data.cover = coverId;
+  // Erstveröffentlichung festhalten, damit erneutes Veröffentlichen die Sortierung nicht ändert.
+  if (publish && !existing?.originalPublishedAt) {
+    data.originalPublishedAt = existing?.publishedAt || new Date().toISOString();
+  }
 
   const path = documentId
     ? `/rezensionen/${encodeURIComponent(documentId)}?status=${publish ? "published" : "draft"}`
@@ -185,6 +177,25 @@ async function strapiFetch<T>(path: string, init: RequestInit): Promise<T> {
   return payload as T;
 }
 
+/** Alle Seiten einer Collection (Strapi liefert höchstens 100 pro Anfrage). */
+async function strapiFetchAll<T>(path: string): Promise<T[]> {
+  const items: T[] = [];
+  for (let page = 1; ; page++) {
+    const response = await strapiFetch<StrapiResponse<T>>(
+      `${path}&pagination[page]=${page}&pagination[pageSize]=100`,
+      { method: "GET" },
+    );
+    items.push(...response.data);
+    if (page >= response.meta.pagination.pageCount) return items;
+  }
+}
+
+async function findByName<T>(collection: string, name: string): Promise<T | undefined> {
+  const query = new URLSearchParams({ "filters[name][$eqi]": name, "pagination[pageSize]": "1" });
+  const response = await strapiFetch<StrapiResponse<T>>(`/${collection}?${query}`, { method: "GET" });
+  return response.data[0];
+}
+
 async function getPublishedRezension(documentId: string) {
   try {
     const response = await strapiFetch<StrapiSingleResponse<Pick<Rezension, "documentId" | "publishedAt">>>(
@@ -210,18 +221,10 @@ async function getMediaUrl(id: number) {
 }
 
 async function getOrCreateGenreIds(names: string[]) {
-  if (names.length === 0) return [];
-
-  const response = await strapiFetch<StrapiResponse<Genre>>(
-    "/genres?sort=name:asc&pagination[pageSize]=500",
-    { method: "GET" },
-  );
-  const existing = new Map((response.data || []).map((genre) => [genre.name.trim().toLowerCase(), genre]));
   const ids: number[] = [];
 
   for (const name of names) {
-    const key = name.toLowerCase();
-    const found = existing.get(key);
+    const found = await findByName<Genre>("genres", name);
     if (found) {
       ids.push(found.id);
       continue;
@@ -231,7 +234,6 @@ async function getOrCreateGenreIds(names: string[]) {
       method: "POST",
       body: JSON.stringify({ data: { name, slug: slugify(name) } }),
     });
-    existing.set(key, created.data);
     ids.push(created.data.id);
   }
 
@@ -242,11 +244,7 @@ async function getOrCreateAutorId(name: string) {
   const trimmed = name.trim();
   if (!trimmed) return null;
 
-  const response = await strapiFetch<StrapiResponse<Autor>>(
-    "/autoren?sort=name:asc&pagination[pageSize]=500",
-    { method: "GET" },
-  );
-  const found = (response.data || []).find((autor) => autor.name.trim().toLowerCase() === trimmed.toLowerCase());
+  const found = await findByName<Autor>("autoren", trimmed);
   if (found) return found.id;
 
   const created = await strapiFetch<StrapiSingleResponse<Autor>>("/autoren", {
@@ -459,17 +457,6 @@ export function slugify(value: string) {
     .replace(/ß/g, "ss")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-}
-
-export function createExcerpt(html?: string | null) {
-  if (!html) return "";
-
-  return html
-    .replace(/\[caption[^\]]*\][\s\S]*?\[\/caption\]/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 220);
 }
 
 function toAbsoluteUrl(url: string) {

@@ -1,10 +1,6 @@
-// Run tests with: npx vitest
-// Required packages (install when npm registry is available):
-//   npm install -D vitest @vitejs/plugin-react @testing-library/react @testing-library/jest-dom jsdom
-
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import path from "path";
+import { fileURLToPath } from "url";
 
 export default defineConfig({
   plugins: [react()],
@@ -12,10 +8,11 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     globals: true,
+    include: ["__tests__/**/*.test.{ts,tsx}"],
   },
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./"),
+      "@": fileURLToPath(new URL("./", import.meta.url)),
     },
   },
 });

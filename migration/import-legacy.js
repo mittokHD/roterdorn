@@ -9,6 +9,7 @@
 import path from "path";
 import { fileURLToPath } from "url";
 import mysql from "mysql2/promise";
+import TurndownService from "turndown";
 import { extractLegacyData } from "./legacy-source.js";
 
 // wp_posts.post_date ist deutsche Ortszeit, unabhängig vom ausführenden Rechner.
@@ -77,6 +78,18 @@ async function ensure(collection, keyField, wanted, query = "") {
   return existing;
 }
 
+const turndown = new TurndownService();
+const normalize = (text) => String(text || "").replace(/\r\n?/g, "\n").trim();
+
+/**
+ * Ältere Läufe von migrate.js haben Markdown gespeichert, das die Seite als Text
+ * anzeigt. Ersetzt wird nur, was seit dem Import unverändert ist.
+ */
+function isUntouchedMarkdown(stored, review) {
+  const current = normalize(stored);
+  return current !== "" && current !== review.content && current === normalize(turndown.turndown(review.rawContent));
+}
+
 async function main() {
   if (!STRAPI_WRITE_TOKEN) throw new Error("STRAPI_WRITE_TOKEN fehlt.");
 
@@ -89,7 +102,7 @@ async function main() {
   });
   const legacy = await extractLegacyData(connection).finally(() => connection.end());
 
-  const query = "populate[autor]=true&populate[begriffe]=true";
+  const query = "populate[autor]=true&populate[begriffe]=true&populate[genres]=true";
   const published = await fetchAll(`/rezensionen?status=published&${query}`);
   const publishedIds = new Set(published.map((item) => item.documentId));
   const drafts = (await fetchAll(`/rezensionen?status=draft&${query}`))
@@ -101,6 +114,15 @@ async function main() {
     "autoren",
     "name",
     [...new Set(legacy.reviews.map((review) => review.editor).filter(Boolean))].map((name) => ({ name })),
+  );
+
+  const genres = await ensure(
+    "genres",
+    "name",
+    [...new Set(legacy.reviews.flatMap((review) => review.genreNames))].map((name) => ({
+      name,
+      slug: name.toLowerCase(),
+    })),
   );
 
   // Jede Rezension wird genau einem Legacy-Beitrag zugeordnet.
@@ -138,6 +160,14 @@ async function main() {
     if (missingTerms.length) {
       data.begriffe = { connect: missingTerms.map((key) => terms.get(key).documentId) };
     }
+
+    const missingGenres = review.genreNames.filter(
+      (name) => !rezension.genres?.some((genre) => genre.name === name),
+    );
+    if (missingGenres.length) {
+      data.genres = { connect: missingGenres.map((name) => genres.get(name).documentId) };
+    }
+    if (isUntouchedMarkdown(rezension.content, review)) data.content = review.content;
 
     if (Object.keys(data).length === 0) continue;
     const status = publishedIds.has(rezension.documentId) ? "published" : "draft";

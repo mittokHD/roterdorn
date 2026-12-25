@@ -1,21 +1,18 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { STRAPI_INTERNAL_URL } from "@/lib/config";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { parseLogin } from "@/lib/schemas";
 import { logger } from "@/lib/logger";
+import { setSessionCookie } from "@/lib/session";
 import { isAdminUser } from "@/lib/admin-auth";
 
 export async function POST(request: Request) {
   try {
     // ── Rate limiting (10 attempts/min per IP) ────────────────────────────
-    const headersList = await headers();
-    const ip =
-      headersList.get("x-forwarded-for")?.split(",")[0].trim() ??
-      headersList.get("x-real-ip") ??
-      "unknown";
+    const ip = getClientIp(await headers());
 
-    const { allowed, retryAfter } = checkRateLimit(ip, 10);
+    const { allowed, retryAfter } = checkRateLimit(`login:${ip}`, 10);
     if (!allowed) {
       return NextResponse.json(
         { error: `Zu viele Anmeldeversuche. Bitte warte ${retryAfter} Sekunden.` },
@@ -24,7 +21,7 @@ export async function POST(request: Request) {
     }
 
     // ── Input validation ─────────────────────────────────────────────────
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = parseLogin(body);
 
     if (!parsed.success) {
@@ -35,6 +32,15 @@ export async function POST(request: Request) {
     }
 
     const { identifier, password } = parsed.data;
+
+    // Zusätzlich je Konto begrenzen: eine wechselnde IP hilft beim Raten dann nicht.
+    const account = checkRateLimit(`login-account:${identifier.toLowerCase()}`, 10);
+    if (!account.allowed) {
+      return NextResponse.json(
+        { error: `Zu viele Anmeldeversuche. Bitte warte ${account.retryAfter} Sekunden.` },
+        { status: 429, headers: { "Retry-After": String(account.retryAfter) } }
+      );
+    }
 
     // ── Strapi authentication ─────────────────────────────────────────────
     const strapiRes = await fetch(`${STRAPI_INTERNAL_URL}/api/auth/local`, {
@@ -69,13 +75,7 @@ export async function POST(request: Request) {
       },
     });
 
-    response.cookies.set("auth_token", data.jwt, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 30,
-    });
+    setSessionCookie(response, data.jwt);
 
     return response;
   } catch (error) {

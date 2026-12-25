@@ -37,7 +37,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TypePage({ params, searchParams }: PageProps) {
   const { type } = await params;
-  const { sort, genre, liste, buchstabe } = await searchParams;
+  // Ein Parameter kann mehrfach in der URL stehen und kommt dann als Array an.
+  const query = await searchParams;
+  const [sort, genre, liste, buchstabe] = (["sort", "genre", "liste", "buchstabe"] as const).map(
+    (key) => [query[key]].flat()[0],
+  );
 
   const rezensionType = TYPE_SLUG_MAP[type];
   if (!rezensionType) notFound();
@@ -64,8 +68,7 @@ export default async function TypePage({ params, searchParams }: PageProps) {
   const allGenres = TYPE_SUBCATEGORIES[rezensionType] || [];
 
   try {
-    const response = await getRezensionenByType(rezensionType, { sort, genre });
-    rezensionen = response.data || [];
+    rezensionen = await getRezensionenByType(rezensionType, { sort, genre });
   } catch {
     rezensionen = [];
   }

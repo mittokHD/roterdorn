@@ -1,7 +1,9 @@
 import { MetadataRoute } from "next";
-import { getBegriffe, getBeitraege, getRezensionen } from "@/lib/strapi";
+import { getAlleRezensionen, getBegriffe, getBeitraege } from "@/lib/strapi";
 import { CATEGORY_TYPES, EDITORIAL_NAV_ITEMS, TYPE_META } from "@/lib/constants";
 import { SITE_URL } from "@/lib/config";
+
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Derive the public category pages from the central visible category list.
@@ -33,8 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let dynamicRoutes: MetadataRoute.Sitemap = [];
 
   try {
-    const rezensionenResponse = await getRezensionen();
-    const rezensionen = rezensionenResponse.data || [];
+    const rezensionen = await getAlleRezensionen();
 
     dynamicRoutes = rezensionen.map((rezension) => {
       // Maps e.g. "Buch" to "buch"

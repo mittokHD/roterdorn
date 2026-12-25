@@ -52,3 +52,12 @@ export function checkRateLimit(
   record.count++;
   return { allowed: true, retryAfter: 0 };
 }
+
+/**
+ * Client-Adresse für das Rate Limiting. Der letzte Eintrag von X-Forwarded-For
+ * stammt vom Reverse Proxy; davor stehende Werte kann der Client frei wählen.
+ */
+export function getClientIp(headers: Headers): string {
+  const forwarded = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return forwarded || headers.get("x-real-ip") || "unknown";
+}

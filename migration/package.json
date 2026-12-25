@@ -7,8 +7,6 @@
   "scripts": {
     "start": "node migrate.js",
     "import:covers": "node import-covers.js",
-    "sql:review-content": "node generate-review-content-sql.js",
-    "sql:event-genres": "node generate-event-genre-sql.js",
     "import:legacy": "node import-legacy.js"
   },
   "dependencies": {

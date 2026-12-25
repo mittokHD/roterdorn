@@ -1,31 +1,41 @@
-// Server-side HTML sanitizer that removes the most common XSS vectors.
-//
-// Limitations: Regex-based sanitization is inherently incomplete. This covers
-// the main attack vectors for trusted CMS content (admin-authored HTML from Strapi).
-// TODO: Replace with `isomorphic-dompurify` + `jsdom` once npm registry is available.
+import sanitize from "sanitize-html";
 
-const DANGEROUS_PATTERNS: RegExp[] = [
-  // <script> tags and their content
-  /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script\s*>/gi,
-  // <style> tags (can contain CSS expressions)
-  /<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style\s*>/gi,
-  // Inline event handlers: onclick, onerror, onload, onmouseover, …
-  /\s+on[a-z]{2,}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]*)/gi,
-  // javascript: protocol in href/src/action
-  /\b(?:href|src|action|formaction|xlink:href)\s*=\s*["']?\s*javascript:[^"'\s>]*/gi,
-  // vbscript: protocol
-  /\b(?:href|src)\s*=\s*["']?\s*vbscript:[^"'\s>]*/gi,
-  // data: URIs outside of images (data:text/html etc.)
-  /\bsrc\s*=\s*["']?\s*data:(?!image\/)[^"'\s>]*/gi,
-  // CSS expression() used in old IE
-  /expression\s*\(/gi,
-  // <iframe>, <object>, <embed>, <applet> — not produced by Strapi WYSIWYG
-  /<\s*\/?\s*(?:iframe|object|embed|applet)\b[^>]*>/gi,
-];
+/**
+ * Allowlist-Sanitizer für CMS-HTML. Alles, was hier nicht aufgeführt ist, wird
+ * entfernt. YouTube-Einbettungen entstehen erst danach (siehe review-html.ts).
+ */
+const OPTIONS: sanitize.IOptions = {
+  allowedTags: [
+    "a", "abbr", "b", "blockquote", "br", "caption", "cite", "code", "col", "colgroup",
+    "dd", "del", "div", "dl", "dt", "em", "figcaption", "figure", "h1", "h2", "h3", "h4",
+    "h5", "h6", "hr", "i", "img", "ins", "li", "ol", "p", "pre", "q", "s", "small",
+    "span", "strike", "strong", "sub", "sup", "table", "tbody", "td", "tfoot", "th",
+    "thead", "tr", "u", "ul",
+  ],
+  allowedAttributes: {
+    "*": ["class", "title", "style"],
+    a: ["href", "name", "target", "rel"],
+    img: ["src", "srcset", "sizes", "alt", "width", "height", "loading"],
+    td: ["colspan", "rowspan"],
+    th: ["colspan", "rowspan", "scope"],
+    ol: ["start", "type"],
+  },
+  allowedStyles: {
+    "*": {
+      "text-align": [/^(left|right|center|justify)$/],
+      "text-decoration": [/^(underline|line-through)$/],
+      "max-width": [/^\d{1,4}px$/],
+    },
+  },
+  allowedSchemes: ["http", "https", "mailto", "tel"],
+  transformTags: {
+    a: (tagName, attribs) => ({
+      tagName,
+      attribs: attribs.target ? { ...attribs, rel: "noopener noreferrer" } : attribs,
+    }),
+  },
+};
 
 export function sanitizeHtml(html: string): string {
-  return DANGEROUS_PATTERNS.reduce(
-    (safe, pattern) => safe.replace(pattern, ""),
-    html
-  );
+  return sanitize(html, OPTIONS);
 }
