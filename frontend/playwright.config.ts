@@ -1,4 +1,4 @@
-// Voraussetzung: laufendes Backend und ein Testkonto (E2E_USER_EMAIL, E2E_USER_PASSWORD).
+// Prerequisite: running backend and a test account (E2E_USER_EMAIL, E2E_USER_PASSWORD).
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
@@ -19,7 +19,7 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] }, dependencies: ["setup"] },
   ],
   webServer: {
-    // In der Pipeline gegen den Produktions-Build testen.
+    // Test against the production build in the pipeline.
     command: process.env.CI ? "npm run start" : "npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,

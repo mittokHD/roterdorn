@@ -1,27 +1,33 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import type { Metadata } from "next";
 import EmptyState from "@/components/ui/EmptyState";
 import { getBeitraege, getStrapiMediaUrl } from "@/lib/strapi";
 import { EDITORIAL_SECTIONS, TYPE_META } from "@/lib/constants";
 import type { Beitrag, EditorialSectionSlug } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
-import { SITE_URL } from "@/lib/config";
+import { getDictionary, type Locale } from "@/lib/i18n";
+import { localizedAlternates } from "@/lib/i18n/metadata";
 
-export function generateEditorialArchiveMetadata(slug: EditorialSectionSlug): Metadata {
-  const section = EDITORIAL_SECTIONS[slug];
+export function generateEditorialArchiveMetadata(slug: EditorialSectionSlug, locale: Locale): Metadata {
+  const section = getDictionary(locale).sections[slug];
 
   return {
     title: section.label,
     description: section.description,
-    alternates: {
-      canonical: `${SITE_URL}/${slug}`,
-    },
+    alternates: localizedAlternates(`/${slug}`, locale),
   };
 }
 
-export default async function EditorialArchive({ section }: { section: EditorialSectionSlug }) {
-  const sectionData = EDITORIAL_SECTIONS[section];
+export default async function EditorialArchive({
+  section,
+  locale,
+}: {
+  section: EditorialSectionSlug;
+  locale: Locale;
+}) {
+  const d = getDictionary(locale);
+  const sectionData = { ...EDITORIAL_SECTIONS[section], ...d.sections[section] };
   const entries = await getBeitraege(section);
 
   return (
@@ -41,21 +47,22 @@ export default async function EditorialArchive({ section }: { section: Editorial
       {entries.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {entries.map((entry) => (
-            <EditorialListItem key={entry.documentId} entry={entry} />
+            <EditorialListItem key={entry.documentId} entry={entry} locale={locale} />
           ))}
         </div>
       ) : (
         <EmptyState
           icon={sectionData.icon}
-          title={`Keine ${sectionData.label}`}
-          description="Für diese Rubrik gibt es noch keine Einträge."
+          title={d.editorial.empty(sectionData.label)}
+          description={d.editorial.emptyText}
         />
       )}
     </div>
   );
 }
 
-function EditorialListItem({ entry }: { entry: Beitrag }) {
+function EditorialListItem({ entry, locale }: { entry: Beitrag; locale: Locale }) {
+  const d = getDictionary(locale);
   const { rezension } = entry;
   const typeMeta = TYPE_META[rezension?.type || entry.reviewType];
   const href = rezension ? `/${typeMeta.slug}/${rezension.slug}` : `/${entry.section}/${entry.slug}`;
@@ -88,11 +95,11 @@ function EditorialListItem({ entry }: { entry: Beitrag }) {
 
       <div className="p-5">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-muted">
-          <span>{EDITORIAL_SECTIONS[entry.section].label}</span>
+          <span>{d.sections[entry.section].label}</span>
           {rezension && (
             <>
               <span>·</span>
-              <span>{typeMeta.label}</span>
+              <span>{d.types[typeMeta.type].label}</span>
             </>
           )}
         </div>
@@ -100,8 +107,8 @@ function EditorialListItem({ entry }: { entry: Beitrag }) {
           {entry.title}
         </h2>
         <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-text-muted">
-          {publishedAt && <span>{formatDate(publishedAt)}</span>}
-          {entry.editor && <span>Redakteur: {entry.editor}</span>}
+          {publishedAt && <span>{formatDate(publishedAt, undefined, locale)}</span>}
+          {entry.editor && <span>{d.common.editor}: {entry.editor}</span>}
         </div>
         {entry.excerpt && (
           <p className="mt-4 line-clamp-3 text-sm leading-6 text-text-secondary">

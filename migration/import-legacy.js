@@ -1,10 +1,10 @@
 /**
- * Importiert die Legacy-Metadaten aus der WordPress-Datenbank (MySQL) nach Strapi:
- * Detailzeilen, Redakteure, Originaldatum, Affiliate-Links, Begriffe,
- * Weiterleitungen und redaktionelle Beiträge.
+ * Imports the legacy metadata from the WordPress database (MySQL) into Strapi:
+ * detail rows, editors, original date, affiliate links, terms,
+ * redirects and editorial posts.
  *
- * Läuft NACH migrate.js. Mehrfaches Ausführen ist unkritisch: vorhandene Werte
- * werden nicht überschrieben, vorhandene Einträge nicht doppelt angelegt.
+ * Runs AFTER migrate.js. Running it several times is safe: existing values are
+ * not overwritten, existing entries are not created twice.
  */
 import path from "path";
 import { fileURLToPath } from "url";
@@ -12,7 +12,7 @@ import mysql from "mysql2/promise";
 import TurndownService from "turndown";
 import { extractLegacyData } from "./legacy-source.js";
 
-// wp_posts.post_date ist deutsche Ortszeit, unabhängig vom ausführenden Rechner.
+// wp_posts.post_date is German local time, independent of the executing machine.
 process.env.TZ = "Europe/Berlin";
 
 const rootDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -20,7 +20,7 @@ const rootDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 try {
   process.loadEnvFile(path.join(rootDir, ".env"));
 } catch {
-  // Ohne .env gelten die Umgebungsvariablen bzw. die Docker-Defaults.
+  // Without .env the environment variables or the Docker defaults apply.
 }
 
 const {
@@ -62,7 +62,7 @@ async function fetchAll(pathname) {
   }
 }
 
-/** Legt fehlende Einträge an und liefert eine Map Schlüssel -> Eintrag. */
+/** Creates missing entries and returns a map key -> entry. */
 async function ensure(collection, keyField, wanted, query = "") {
   const existing = new Map(
     (await fetchAll(`/${collection}?${query}`)).map((item) => [item[keyField], item]),
@@ -74,7 +74,7 @@ async function ensure(collection, keyField, wanted, query = "") {
     existing.set(data[keyField], response.data);
     created++;
   }
-  console.log(`${collection}: ${created} angelegt, ${wanted.length - created} bereits vorhanden`);
+  console.log(`${collection}: ${created} created, ${wanted.length - created} already present`);
   return existing;
 }
 
@@ -82,8 +82,8 @@ const turndown = new TurndownService();
 const normalize = (text) => String(text || "").replace(/\r\n?/g, "\n").trim();
 
 /**
- * Ältere Läufe von migrate.js haben Markdown gespeichert, das die Seite als Text
- * anzeigt. Ersetzt wird nur, was seit dem Import unverändert ist.
+ * Older runs of migrate.js stored Markdown, which the page shows as text.
+ * Only what is unchanged since the import is replaced.
  */
 function isUntouchedMarkdown(stored, review) {
   const current = normalize(stored);
@@ -91,7 +91,7 @@ function isUntouchedMarkdown(stored, review) {
 }
 
 async function main() {
-  if (!STRAPI_WRITE_TOKEN) throw new Error("STRAPI_WRITE_TOKEN fehlt.");
+  if (!STRAPI_WRITE_TOKEN) throw new Error("STRAPI_WRITE_TOKEN is missing.");
 
   const connection = await mysql.createConnection({
     host: MYSQL_HOST,
@@ -125,7 +125,7 @@ async function main() {
     })),
   );
 
-  // Jede Rezension wird genau einem Legacy-Beitrag zugeordnet.
+  // Each review is assigned to exactly one legacy post.
   const claimed = new Map();
   const unmatched = [];
   const redirects = new Map();
@@ -173,8 +173,8 @@ async function main() {
     const status = publishedIds.has(rezension.documentId) ? "published" : "draft";
     await api(`/rezensionen/${rezension.documentId}?status=${status}`, "PUT", data);
   }
-  console.log(`rezensionen: ${claimed.size} zugeordnet, ${unmatched.length} Legacy-Beiträge ohne Rezension`);
-  for (const review of unmatched) console.log(`  ohne Rezension: [${review.id}] ${review.title}`);
+  console.log(`rezensionen: ${claimed.size} matched, ${unmatched.length} legacy posts without a review`);
+  for (const review of unmatched) console.log(`  without review: [${review.id}] ${review.title}`);
 
   await ensure("weiterleitungen", "from", [...redirects.values()]);
 
@@ -184,7 +184,7 @@ async function main() {
     "legacyKey",
     legacy.articles.map(({ postId, isReviewBacked, ...article }) => {
       const rezension = isReviewBacked ? reviewByPostId.get(postId) : undefined;
-      // Verknüpfte Beiträge behalten ihren Text nur in der Rezension.
+      // Linked posts keep their text only in the review.
       return rezension ? { ...article, content: "", rezension } : article;
     }),
     "status=published",

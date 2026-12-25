@@ -1,24 +1,27 @@
+import { DEFAULT_LOCALE, getDictionary, type Locale } from "./i18n";
+
 // ─── Pure Utility Functions ──────────────────
 // Stateless helper functions used across the app.
 // Import from "@/lib/utils" for formatting and text processing.
 
 /**
- * Format an ISO date string for German locale display.
+ * Format an ISO date string for display in the page language.
  * @param isoDate - ISO 8601 date string (e.g. "2026-05-08T12:00:00Z")
  * @param options - Intl.DateTimeFormat options (defaults to "8. Mai 2026")
  */
 export function formatDate(
   isoDate: string,
-  options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" }
+  options: Intl.DateTimeFormatOptions = { day: "numeric", month: "long", year: "numeric" },
+  locale: Locale = DEFAULT_LOCALE
 ): string {
-  return new Date(isoDate).toLocaleDateString("de-DE", options);
+  return new Date(isoDate).toLocaleDateString(getDictionary(locale).dateLocale, options);
 }
 
 /**
  * Format a short date (e.g. "3. Apr. 2026").
  */
-export function formatDateShort(isoDate: string): string {
-  return formatDate(isoDate, { day: "numeric", month: "short", year: "numeric" });
+export function formatDateShort(isoDate: string, locale: Locale = DEFAULT_LOCALE): string {
+  return formatDate(isoDate, { day: "numeric", month: "short", year: "numeric" }, locale);
 }
 
 /**
@@ -68,11 +71,11 @@ export function buildReviewJsonLd(params: {
     datePublished: params.publishedAt,
   });
 
-  // "<" maskieren, sonst beendet ein "</script>" im Titel den Script-Block.
+  // Escape "<", otherwise a "</script>" in the title ends the script block.
   return json.replace(/</g, "\\u003c");
 }
 
-/** Kurzer Klartext-Auszug aus CMS-HTML (für Crossposting). */
+/** Short plain-text excerpt from CMS HTML (for crossposting). */
 export function createExcerpt(html?: string | null): string {
   if (!html) return "";
 

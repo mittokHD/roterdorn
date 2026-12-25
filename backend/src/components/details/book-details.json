@@ -3,7 +3,7 @@
   "info": {
     "displayName": "BookDetails",
     "icon": "book",
-    "description": "Details für Buch-Rezensionen"
+    "description": "Details for book reviews"
   },
   "options": {},
   "attributes": {

@@ -1,8 +1,8 @@
 import sanitize from "sanitize-html";
 
 /**
- * Allowlist-Sanitizer für CMS-HTML. Alles, was hier nicht aufgeführt ist, wird
- * entfernt. YouTube-Einbettungen entstehen erst danach (siehe review-html.ts).
+ * Allowlist sanitizer for CMS HTML. Everything not listed here is
+ * removed. YouTube embeds are only created afterwards (see review-html.ts).
  */
 const OPTIONS: sanitize.IOptions = {
   allowedTags: [

@@ -1,17 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { fillLogin, useOwnClientIp } from "./helpers";
 
-test.describe("Anmeldung", () => {
+test.describe("Login", () => {
   test.beforeEach(async ({ page }) => useOwnClientIp(page));
 
-  test("Anmeldeseite wird dargestellt", async ({ page }) => {
+  test("login page renders", async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible();
     await expect(page.getByLabel(/E-Mail oder Benutzername/i)).toBeVisible();
     await expect(page.getByLabel(/Passwort/i)).toBeVisible();
   });
 
-  test("falsche Zugangsdaten zeigen einen Fehler und den Ladezustand", async ({ page }) => {
+  test("wrong credentials show an error and the loading state", async ({ page }) => {
     await page.route("**/api/auth/login", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 500));
       await route.continue();
@@ -22,7 +22,7 @@ test.describe("Anmeldung", () => {
     await expect(page.locator(".text-red-400")).toBeVisible();
   });
 
-  test("Rate Limit greift nach 10 Versuchen je Konto", async ({ page }) => {
+  test("rate limit applies after 10 attempts per account", async ({ page }) => {
     const data = { identifier: `limit-${Date.now()}@example.com`, password: "wrongpassword" };
     let status = 0;
     for (let attempt = 0; attempt < 11; attempt++) {
@@ -31,7 +31,7 @@ test.describe("Anmeldung", () => {
     expect(status).toBe(429);
   });
 
-  test("Registrierungsseite wird dargestellt", async ({ page }) => {
+  test("registration page renders", async ({ page }) => {
     await page.goto("/registrieren");
     await expect(page.getByRole("heading", { name: "Registrieren" })).toBeVisible();
     await expect(page.getByLabel("Benutzername")).toBeVisible();

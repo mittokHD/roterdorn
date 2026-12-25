@@ -1,7 +1,7 @@
 ---
 type: API Endpoint
-title: "Anmeldung"
-description: "Registrierung, Anmeldung, Abmeldung und aktueller Nutzer unter /api/auth"
+title: "Authentication"
+description: "Registration, login, logout and current user under /api/auth"
 tags: [api, auth]
 sources:
   - resource: "../../frontend/app/api/auth/register/route.ts"
@@ -11,11 +11,11 @@ sources:
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
-| Methode und Pfad | Eingabe | Antwort |
+| Method and path | Input | Response |
 |---|---|---|
-| `POST /api/auth/register` | JSON `username` (3 bis 30), `email`, `password` (ab 6) | 200 `{ user }` und Cookie; 400; 429 (3/min je IP) |
-| `POST /api/auth/login` | JSON `identifier`, `password` | 200 `{ user }` mit `isAdmin` und Cookie; 400, 401, 429 |
-| `POST /api/auth/logout` | keine | 200, Cookie wird gelöscht |
-| `GET /api/auth/me` | Cookie | `{ user }` oder `{ user: null }` |
+| `POST /api/auth/register` | JSON `username` (3 to 30), `email`, `password` (6 or more) | 200 `{ user }` and cookie; 400; 429 (3/min per IP) |
+| `POST /api/auth/login` | JSON `identifier`, `password` | 200 `{ user }` with `isAdmin` and cookie; 400, 401, 429 |
+| `POST /api/auth/logout` | none | 200, cookie is deleted |
+| `GET /api/auth/me` | cookie | `{ user }` or `{ user: null }` |
 
-Strapi begrenzt wiederholte Anmeldungen zusätzlich selbst.
+Strapi additionally limits repeated logins itself.

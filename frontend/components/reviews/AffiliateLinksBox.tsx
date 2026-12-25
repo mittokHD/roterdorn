@@ -1,21 +1,24 @@
 import type { AffiliateLink } from "@/lib/types";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 interface AffiliateLinksBoxProps {
   links: AffiliateLink[];
+  locale: Locale;
 }
 
-export default function AffiliateLinksBox({ links }: AffiliateLinksBoxProps) {
+export default function AffiliateLinksBox({ links, locale }: AffiliateLinksBoxProps) {
   if (links.length === 0) return null;
+  const d = getDictionary(locale).review;
 
   return (
     <aside className="mb-10 rounded-xl border border-brand-500/30 bg-brand-500/10 p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider text-text-secondary">
-            Bezugslink
+            {d.affiliateTitle}
           </h2>
           <p className="mt-1 text-sm leading-6 text-text-muted">
-            Dieser Beitrag enthält Affiliate-Links.
+            {d.affiliateNote}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

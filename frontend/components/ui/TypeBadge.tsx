@@ -1,12 +1,14 @@
 import type { RezensionType } from "@/lib/types";
 import { TYPE_META } from "@/lib/constants";
+import { DEFAULT_LOCALE, getDictionary, type Locale } from "@/lib/i18n";
 
 interface TypeBadgeProps {
   type: RezensionType;
   size?: "sm" | "md";
+  locale?: Locale;
 }
 
-export default function TypeBadge({ type, size = "md" }: TypeBadgeProps) {
+export default function TypeBadge({ type, size = "md", locale = DEFAULT_LOCALE }: TypeBadgeProps) {
   const meta = TYPE_META[type];
 
   return (
@@ -16,7 +18,7 @@ export default function TypeBadge({ type, size = "md" }: TypeBadgeProps) {
       } ${meta.className}`}
     >
       <span>{meta.icon}</span>
-      {type}
+      {getDictionary(locale).types[type].label}
     </span>
   );
 }

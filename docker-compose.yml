@@ -88,15 +88,15 @@ services:
     image: mysql:8.0
     container_name: roterdorn-mysql-legacy
     restart: 'no'
-    profiles: [migration] # Startet nur auf Anforderung
+    profiles: [migration] # Starts only on demand
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: wp_legacy
     ports:
       - '127.0.0.1:3308:3306'
     volumes:
-      # Der Dump liegt nicht im Repository. Fehlt die Datei, bricht der Start ab,
-      # statt ein leeres Verzeichnis anzulegen.
+      # The dump is not in the repository. If the file is missing, the start fails
+      # instead of creating an empty directory.
       - type: bind
         source: ./dorn_db.sql
         target: /docker-entrypoint-initdb.d/dump.sql

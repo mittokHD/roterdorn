@@ -4,12 +4,12 @@ okf_version: "0.2"
 
 # roterdorn.de
 
-* [Architektur](architektur/) - Aufbau, Dienste, Konfiguration und Sicherheit
-* [Datenmodell](datenmodell/) - Content-Types in Strapi
-* [API](api/) - Routen des Frontends unter /api
-* [Playbooks](playbooks/) - Entwicklung, Import, Tests, Git und Releases
+* [Architecture](architecture/) - Structure, services, configuration and security
+* [Data model](data-model/) - Content types in Strapi
+* [API](api/) - Frontend routes under /api
+* [Playbooks](playbooks/) - Development, import, tests, Git and releases
 
-# Zu dieser Wissensbasis
+# About this knowledge base
 
-* [Änderungsprotokoll](log.md) - Was sich an der Doku geändert hat
-* [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) - Spezifikation des Formats
+* [Change log](log.md) - What changed in the documentation
+* [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md) - Format specification

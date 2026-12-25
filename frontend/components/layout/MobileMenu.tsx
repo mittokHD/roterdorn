@@ -1,5 +1,6 @@
-import Link from "next/link";
-import { NAV_ITEMS } from "@/lib/constants";
+import Link from "@/components/i18n/Link";
+import { getNavItems } from "@/lib/i18n/nav";
+import { useDictionary, useLocale } from "@/components/i18n/LocaleProvider";
 import NavLink from "./NavLink";
 import type { AuthUser } from "@/contexts/AuthContext";
 
@@ -19,6 +20,9 @@ interface MobileMenuProps {
  * the open/close toggle button also lives there.
  */
 export default function MobileMenu({ pathname, user, isLoading, onClose, onLogout }: MobileMenuProps) {
+  const locale = useLocale();
+  const d = useDictionary();
+
   return (
     <nav
       className="fixed inset-x-0 top-16 z-40 h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border-subtle bg-[rgba(18,18,26,0.98)] px-4 pb-8 pt-3 backdrop-blur-xl 2xl:hidden [-webkit-overflow-scrolling:touch] [touch-action:pan-y]"
@@ -27,7 +31,7 @@ export default function MobileMenu({ pathname, user, isLoading, onClose, onLogou
       <div className="flex min-h-full flex-col gap-1">
 
         {/* Primary navigation links */}
-        {NAV_ITEMS.map((item) => (
+        {getNavItems(locale).map((item) => (
           <NavLink
             key={item.href}
             href={item.href}
@@ -49,7 +53,7 @@ export default function MobileMenu({ pathname, user, isLoading, onClose, onLogou
                 className="px-4 py-2.5 rounded-lg text-sm font-medium text-text-secondary border-t border-border-subtle mt-1 pt-3"
                 onClick={onClose}
               >
-                Profil ({user.username})
+                {d.common.profile} ({user.username})
               </Link>
               {user.isAdmin && (
                 <Link
@@ -64,7 +68,7 @@ export default function MobileMenu({ pathname, user, isLoading, onClose, onLogou
                 onClick={() => { onClose(); onLogout(); }}
                 className="px-4 py-2.5 rounded-lg text-sm font-medium text-left text-text-secondary hover:text-text-primary"
               >
-                Abmelden
+                {d.common.logout}
               </button>
             </>
           ) : (
@@ -74,14 +78,14 @@ export default function MobileMenu({ pathname, user, isLoading, onClose, onLogou
                 className="px-4 py-2.5 rounded-lg text-sm font-medium text-text-secondary border-t border-border-subtle mt-1 pt-3"
                 onClick={onClose}
               >
-                Anmelden
+                {d.common.login}
               </Link>
               <Link
                 href="/registrieren"
                 className="px-4 py-2.5 rounded-lg text-sm font-medium text-brand-500"
                 onClick={onClose}
               >
-                Registrieren
+                {d.common.register}
               </Link>
             </>
           )

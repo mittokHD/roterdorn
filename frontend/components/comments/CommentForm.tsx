@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useCommentSubmit } from "@/hooks/useCommentSubmit";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDictionary } from "@/components/i18n/LocaleProvider";
 
 interface CommentFormProps {
   rezensionId: string;
@@ -10,6 +11,7 @@ interface CommentFormProps {
 
 export default function CommentForm({ rezensionId }: CommentFormProps) {
   const { user } = useAuth();
+  const d = useDictionary().comments;
   const { error, isLoading, isSuccess, submitComment, resetStatus } = useCommentSubmit();
   const [text, setText] = useState("");
 
@@ -34,20 +36,20 @@ export default function CommentForm({ rezensionId }: CommentFormProps) {
   return (
     <div>
       <h3 className="text-lg font-semibold mb-4 text-text-primary">
-        Kommentar schreiben
+        {d.write}
       </h3>
 
       {isSuccess ? (
         <div className="rounded-xl p-5 text-center bg-green-500/10 border border-green-500/30 text-green-500">
-          <p className="text-sm font-medium mb-1">Kommentar eingereicht!</p>
+          <p className="text-sm font-medium mb-1">{d.submitted}</p>
           <p className="text-xs text-text-muted">
-            Dein Kommentar wird nach Freigabe angezeigt.
+            {d.pendingApproval}
           </p>
           <button
             onClick={handleReset}
             className="mt-3 text-xs underline text-text-accent hover:opacity-80 transition-opacity"
           >
-            Noch einen Kommentar schreiben
+            {d.writeAnother}
           </button>
         </div>
       ) : (
@@ -65,7 +67,7 @@ export default function CommentForm({ rezensionId }: CommentFormProps) {
               name="text"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Dein Kommentar..."
+              placeholder={d.placeholder}
               required
               rows={4}
               className="w-full rounded-xl px-4 py-2.5 text-sm outline-none transition-all duration-300 focus:ring-2 focus:ring-brand-500 resize-y bg-surface-tertiary text-text-primary border border-border-default"
@@ -84,11 +86,11 @@ export default function CommentForm({ rezensionId }: CommentFormProps) {
             className="px-6 py-2.5 rounded-xl text-sm font-semibold transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:hover:scale-100 bg-brand-500 text-white shadow-[0_0_15px_var(--shadow-brand)]"
             id="comment-submit"
           >
-            {isLoading ? "Wird gesendet..." : "Kommentar abschicken"}
+            {isLoading ? d.sending : d.submit}
           </button>
 
           <p className="text-xs text-text-muted">
-            Kommentare werden vor der Veröffentlichung geprüft.
+            {d.moderation}
           </p>
         </form>
       )}

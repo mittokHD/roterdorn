@@ -5,11 +5,11 @@ export const TEST_USER = {
   password: process.env.E2E_USER_PASSWORD ?? "testpassword123",
 };
 
-/** Sitzung aus auth.setup.ts: Strapi begrenzt wiederholte Anmeldungen je Konto. */
+/** Session from auth.setup.ts: Strapi limits repeated logins per account. */
 export const SESSION_FILE = "e2e/.auth/user.json";
 export const ADMIN_SESSION_FILE = "e2e/.auth/admin.json";
 
-/** Eigene Adresse je Test, damit sich die Tests nicht gegenseitig ins Rate Limit treiben. */
+/** A separate address per test so that tests do not push each other into the rate limit. */
 export async function useOwnClientIp(page: Page) {
   const octet = () => Math.floor(Math.random() * 254) + 1;
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `10.${octet()}.${octet()}.${octet()}` });

@@ -39,7 +39,7 @@ export interface Rezension {
   details: DetailComponent[];
   extraDetails?: DetailRow[] | null;
   affiliateLinks?: AffiliateLink[] | null;
-  /** Veröffentlichungsdatum aus dem Altsystem; leer bei neuen Beiträgen. */
+  /** Publication date from the legacy system; empty for new entries. */
   originalPublishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -109,7 +109,7 @@ export interface Beitrag {
   publishedAt: string | null;
   excerpt: string | null;
   content: string | null;
-  /** Gesetzt, wenn der Beitrag selbst eine Rezension ist; dann liegt der Text dort. */
+  /** Set if the post is itself a review; the text then lives there. */
   rezension?: Pick<Rezension, "slug" | "type" | "cover"> | null;
 }
 

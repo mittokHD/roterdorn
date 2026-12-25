@@ -14,7 +14,7 @@ RUN apk update && apk add --no-cache \
 
 WORKDIR /opt/app
 
-# Exakt die Versionen aus package-lock.json installieren.
+# Install exactly the versions from package-lock.json.
 COPY package.json package-lock.json ./
 RUN npm ci
 
