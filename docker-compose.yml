@@ -95,7 +95,14 @@ services:
     ports:
       - '127.0.0.1:3308:3306'
     volumes:
-      - ./dorn_db.sql:/docker-entrypoint-initdb.d/dump.sql
+      # Der Dump liegt nicht im Repository. Fehlt die Datei, bricht der Start ab,
+      # statt ein leeres Verzeichnis anzulegen.
+      - type: bind
+        source: ./dorn_db.sql
+        target: /docker-entrypoint-initdb.d/dump.sql
+        read_only: true
+        bind:
+          create_host_path: false
 
 volumes:
   postgres-data:

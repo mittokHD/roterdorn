@@ -93,7 +93,7 @@ Nach dem ersten Start im Admin Panel:
 
 ### 5. Legacy-Daten importieren (einmalig)
 
-Voraussetzung: `STRAPI_WRITE_TOKEN` ist in `.env` eingetragen. Die Skripte laufen auf dem Host (Node 20+) und lesen `dorn_db.sql` über den Dienst `mysql-legacy`.
+Voraussetzung: `STRAPI_WRITE_TOKEN` ist in `.env` eingetragen. Die Skripte laufen auf dem Host (Node 20+) und lesen über den Dienst `mysql-legacy` den WordPress-Dump `dorn_db.sql`. Er enthält personenbezogene Daten und gehört deshalb nicht ins Repository: vorher ins Projektverzeichnis legen.
 
 ```bash
 docker compose --profile migration up -d mysql-legacy
