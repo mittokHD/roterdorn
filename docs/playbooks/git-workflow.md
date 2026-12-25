@@ -4,7 +4,7 @@ title: "Git workflow"
 description: "Branches, pull requests and Conventional Commits"
 resource: "../../.github/scripts/commit-lint.mjs"
 tags: [git]
-generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
+generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 ---
 
 # Branches
@@ -20,8 +20,24 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 1. `git switch dev && git pull`
 2. `git switch -c feat/my-task`
 3. Commit and push.
-4. Pull request to `dev`; all checks green.
+4. Pull request to `dev`. Everything else runs automatically, see [Auto-merge](#auto-merge).
 5. Release: pull request `dev` → `main`, always with a **merge commit**. A squash would reduce all changes to the PR title.
+
+# Auto-merge
+
+A pull request from a branch of this repository into `dev` is merged with a merge commit if all of this holds:
+
+- Docs, frontend, backend and E2E are green.
+- Title and commits follow Conventional Commits.
+- `dev` has not changed since the test run (otherwise "Update branch").
+- The PR changes nothing under `.github/`.
+
+Otherwise the PR stays open and a comment names the reason, for failed checks with job and failed step.
+
+- **Open unfinished work as a draft.** Drafts are not merged.
+- Nothing is ever merged into `main` automatically.
+- There is no review: whatever the checks do not cover lands in `dev` unread.
+- The `.github/` lock protects against mistakes, not against intent: anyone with write access can change the pipeline.
 
 # Hotfix
 

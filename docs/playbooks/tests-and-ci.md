@@ -4,19 +4,22 @@ title: "Tests and CI"
 description: "What the pipeline checks and how to run the tests locally"
 resource: "../../.github/workflows/ci.yml"
 tags: [tests, ci]
-generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
+generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 ---
 
 # Pipeline
 
 | Job | Checks | When |
 |---|---|---|
-| Docs (OKF bundle) | Frontmatter, links, indexes in `docs/` | every push |
-| Frontend | Lint, types, unit tests, build | every push |
-| Backend | Types | every push |
-| E2E | Strapi, migration with test data, browser tests on desktop and mobile | every push |
+| Docs (OKF bundle) | Frontmatter, links, indexes in `docs/` | PR, push to `main`/`dev` |
+| Frontend | Lint, types, unit tests, build | PR, push to `main`/`dev` |
+| Backend | Types | PR, push to `main`/`dev` |
+| E2E | Strapi, migration with test data, browser tests on desktop and mobile | PR, push to `main`/`dev` |
+| [Auto-merge](git-workflow.md#auto-merge) | merges green PRs | PR into `dev`, no drafts |
 | [Release](release.md) | creates tag and GitHub release | push to `main` when everything is green |
 | Conventional Commits (`commits.yml`) | PR title and commits | pull requests |
+
+Pull requests are checked as merged with the target branch. A branch without a PR does not run through CI. The scripts are in `.github/scripts/`.
 
 If a browser test fails, the report and the Strapi log are attached to the run as the artifact `e2e-report`.
 

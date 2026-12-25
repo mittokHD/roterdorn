@@ -1,9 +1,11 @@
 name: CI
 
 on:
+  # Pull requests check the merge result, pushes only run for the main branches.
   push:
-  # Own branches already run via "push"; here only contributions from forks.
+    branches: [main, dev]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +19,6 @@ concurrency:
 jobs:
   docs:
     name: Docs (OKF bundle)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -25,7 +26,6 @@ jobs:
 
   frontend:
     name: Frontend (lint, types, unit tests, build)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,7 +45,6 @@ jobs:
 
   backend:
     name: Backend (types)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -62,7 +61,6 @@ jobs:
 
   e2e:
     name: E2E (migration, Strapi, browser)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -173,6 +171,48 @@ jobs:
             frontend/test-results
             strapi.log
           retention-days: 7
+
+  # Only into dev. main stays manual because every merge there creates a release.
+  automerge:
+    name: Auto-merge into dev
+    needs: [docs, frontend, backend, e2e]
+    # Also runs on failed checks to write the reason to the PR.
+    # Forks and Dependabot only have read access, drafts are left alone.
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      github.base_ref == 'dev' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Script from the target branch, not from the PR.
+          ref: ${{ github.base_ref }}
+          fetch-depth: 0
+      # Pass title and SHAs via environment variables only (no injection into the shell).
+      - name: Merge
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          TESTED_SHA: ${{ github.sha }}
+        run: |
+          if [ ! -f .github/scripts/auto-merge.mjs ]; then
+            echo "::notice::The target branch has no auto-merge yet."
+            exit 0
+          fi
+          node .github/scripts/auto-merge.mjs
 
   # Only on main and only when all checks are green.
   release:

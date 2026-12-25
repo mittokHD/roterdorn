@@ -248,6 +248,8 @@ curl -X POST http://localhost:3000/api/revalidate -H "x-webhook-secret: <REVALID
 git config core.hooksPath .githooks
 ```
 
+Pull requests into `dev` are merged automatically once CI is green, so open unfinished work as a draft.
+
 A merge from `dev` into `main` (with a merge commit) automatically creates a SemVer version including a GitHub release. Details: [Git workflow](./docs/playbooks/git-workflow.md), [Release](./docs/playbooks/release.md).
 
 ---

@@ -2,6 +2,7 @@
 
 ## 2026-12-25
 
+* **Update**: [Git workflow](playbooks/git-workflow.md) and [Tests and CI](playbooks/tests-and-ci.md): automatic merge into `dev` when CI is green, Gemini review removed, CI runs on pull requests instead of every branch.
 * **Update**: The website user interface is now available in German and English (`/en`); see [Frontend](architecture/frontend.md#languages).
 * **Update**: Translated the knowledge base to English and renamed German folders and files.
 * **Creation**: Created the knowledge base. The contents of `frontend/ARCHITECTURE.md` and `backend/ARCHITECTURE.md` were merged into it.

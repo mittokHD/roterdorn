@@ -31,6 +31,7 @@ Always install dependencies with `npm ci`. E2E tests and startup: [docs/playbook
 
 - `main` holds releases, `dev` is integration. Work branches (`feat/…`, `fix/…`, `chore/…`) branch off `dev`, pull requests go to `dev`.
 - Do not commit directly to `main` or `dev`, do not rewrite history.
+- A PR into `dev` is merged automatically and without review once CI is green. Open unfinished work as a draft.
 - Commit messages and PR titles follow Conventional Commits, details in [docs/playbooks/git-workflow.md](docs/playbooks/git-workflow.md).
 - The pipeline assigns versions. Do not set tags, do not change `version` fields.
 
