@@ -1,10 +1,10 @@
 import type { Core } from '@strapi/strapi';
 
 /**
- * Das Frontend macht die Adressen aus ADMIN_CROSSPOST_EMAILS zu Admins. Die
- * öffentliche Registrierung prüft keine E-Mail-Adresse, deshalb darf sich
- * niemand selbst mit einer dieser Adressen anmelden. Admin-Konten werden im
- * Strapi-Admin angelegt (Content Manager → User).
+ * The frontend turns the addresses in ADMIN_CROSSPOST_EMAILS into admins. Public
+ * registration does not verify email addresses, so nobody may sign up with one of
+ * these addresses themselves. Admin accounts are created in the
+ * Strapi admin (Content Manager → User).
  */
 const REGISTER_PATH = /^\/api\/auth\/local\/register\/?$/i;
 

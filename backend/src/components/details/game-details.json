@@ -3,7 +3,7 @@
   "info": {
     "displayName": "GameDetails",
     "icon": "puzzle",
-    "description": "Details für Spiel-Rezensionen"
+    "description": "Details for game reviews"
   },
   "options": {},
   "attributes": {

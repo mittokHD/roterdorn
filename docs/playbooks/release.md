@@ -1,25 +1,25 @@
 ---
 type: Playbook
 title: "Release"
-description: "Automatische SemVer-Releases beim Merge nach main"
+description: "Automatic SemVer releases on merge to main"
 resource: "../../.releaserc.json"
 tags: [git, release]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
-# Ablauf
+# Procedure
 
-1. Pull Request `dev` → `main` mit Merge-Commit mergen ([Git-Workflow](git-workflow.md)).
-2. Die Pipeline läuft. Sind alle Jobs grün, berechnet `semantic-release` die Version aus den Commits seit dem letzten Tag.
-3. Es entstehen der Tag `vX.Y.Z` und ein GitHub-Release mit Änderungsliste.
+1. Merge the pull request `dev` → `main` with a merge commit ([Git workflow](git-workflow.md)).
+2. The pipeline runs. If all jobs are green, `semantic-release` calculates the version from the commits since the last tag.
+3. The tag `vX.Y.Z` and a GitHub release with a list of changes are created.
 
-# Regeln
+# Rules
 
-- Ohne `feat`, `fix`, `perf` oder Bruch entsteht kein Release.
-- Das erste Release ist `v1.0.0`.
-- Die Änderungsliste steht unter GitHub → Releases. Es gibt keine CHANGELOG-Datei, und `version` in den `package.json` wird nicht geändert. So muss nach einem Release nichts von `main` nach `dev` zurück.
-- Die Werkzeugversionen sind in `.github/release/package-lock.json` festgeschrieben.
+- Without `feat`, `fix`, `perf` or a breaking change there is no release.
+- The first release is `v1.0.0`.
+- The list of changes is under GitHub → Releases. There is no CHANGELOG file, and `version` in the `package.json` files is not changed. So nothing has to flow from `main` back to `dev` after a release.
+- The tool versions are pinned in `.github/release/package-lock.json`.
 
-# Grenze
+# Limit
 
-Ein Release ist kein Deployment. Nach dem Tag wird nichts ausgerollt.
+A release is not a deployment. Nothing is rolled out after the tag.

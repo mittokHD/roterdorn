@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Mergt einen Pull Request, wenn alle Prüfungen grün sind, die Pipeline unverändert ist und genau
- * der getestete Stand in den Zielbranch kommt. Sonst nennt ein Kommentar am PR den Grund.
+ * Merges a pull request if all checks are green, the pipeline is unchanged and exactly the tested
+ * state goes into the target branch. Otherwise a comment on the PR names the reason.
  *
- * Der Workflow führt die Fassung aus dem Zielbranch aus: Ein PR kann diese Regeln nicht selbst lockern.
+ * The workflow runs the version from the target branch: a PR cannot loosen these rules itself.
  */
 import { execFileSync } from "node:child_process";
 
@@ -48,7 +48,7 @@ async function changesPipeline() {
   }
 }
 
-/** Je rotem Job eine Zeile mit Link und gescheitertem Schritt. */
+/** One line per failed job with link and failed step. */
 async function describeFailures(failed) {
   const { jobs } = await github(`actions/runs/${runId}/jobs?filter=latest&per_page=100`).catch(() => ({
     jobs: [],
@@ -57,23 +57,23 @@ async function describeFailures(failed) {
     .filter((job) => job.conclusion && !["success", "skipped"].includes(job.conclusion))
     .map((job) => {
       const step = job.steps?.find((entry) => entry.conclusion === "failure");
-      return `- [${job.name}](${job.html_url})${step ? `: Schritt \`${step.name}\`` : ""}`;
+      return `- [${job.name}](${job.html_url})${step ? `: step \`${step.name}\`` : ""}`;
     });
   return (lines.length ? lines : failed.map((name) => `- \`${name}\``)).join("\n");
 }
 
 async function refuse(reason) {
-  console.log(`Nicht gemergt: ${reason}`);
+  console.log(`Not merged: ${reason}`);
   await github(`issues/${pr}/comments`, {
     method: "POST",
-    body: { body: `## Kein automatischer Merge\n\n${reason}` },
+    body: { body: `## No automatic merge\n\n${reason}` },
   });
 }
 
 async function merge() {
   const failed = Object.keys(needs).filter((name) => needs[name].result !== "success");
   if (failed.length) {
-    return refuse(`Diese Prüfungen sind nicht grün:\n\n${await describeFailures(failed)}`);
+    return refuse(`These checks are not green:\n\n${await describeFailures(failed)}`);
   }
 
   try {
@@ -84,16 +84,16 @@ async function merge() {
     );
   } catch (error) {
     const output = `${error.stderr ?? error.message}`.trim();
-    return refuse(`Titel oder Commits verstoßen gegen Conventional Commits:\n\n\`\`\`\n${output}\n\`\`\``);
+    return refuse(`Title or commits violate Conventional Commits:\n\n\`\`\`\n${output}\n\`\`\``);
   }
 
   if (await changesPipeline()) {
-    return refuse("Der PR ändert die Pipeline (`.github/`). Solche Änderungen mergst du selbst.");
+    return refuse("The PR changes the pipeline (`.github/`). Merge such changes yourself.");
   }
 
   const info = await github(`pulls/${pr}`);
   if (info.state !== "open" || info.draft || info.head.sha !== headSha) {
-    return console.log("Der PR wurde inzwischen geändert, nichts zu tun.");
+    return console.log("The PR has changed in the meantime, nothing to do.");
   }
 
   const [tested, current] = await Promise.all([
@@ -101,21 +101,21 @@ async function merge() {
     github(`git/ref/heads/${baseRef}`),
   ]);
   if (tested.parents[0].sha !== current.object.sha) {
-    return refuse(`\`${baseRef}\` hat sich seit dem Test geändert. Branch aktualisieren ("Update branch").`);
+    return refuse(`\`${baseRef}\` has changed since the test. Update the branch ("Update branch").`);
   }
 
   try {
     await github(`pulls/${pr}/merge`, { method: "PUT", body: { merge_method: "merge", sha: headSha } });
   } catch (error) {
     process.exitCode = 1;
-    return refuse(`Der Merge ist gescheitert: ${error.message}`);
+    return refuse(`The merge failed: ${error.message}`);
   }
-  console.log(`PR ${pr} nach ${baseRef} gemergt.`);
+  console.log(`Merged PR ${pr} into ${baseRef}.`);
 
-  // Ein Merge mit dem GITHUB_TOKEN löst keinen "push"-Lauf aus, "workflow_dispatch" dagegen schon.
-  // GitHub erlaubt das erst, wenn ci.yml auch auf dem Standardbranch liegt.
+  // A merge with the GITHUB_TOKEN triggers no "push" run, "workflow_dispatch" does.
+  // GitHub only allows this once ci.yml is also on the default branch.
   await github("actions/workflows/ci.yml/dispatches", { method: "POST", body: { ref: baseRef } }).catch((error) =>
-    console.log(`::warning::CI auf ${baseRef} nicht gestartet: ${error.message}`),
+    console.log(`::warning::CI on ${baseRef} not started: ${error.message}`),
   );
 }
 

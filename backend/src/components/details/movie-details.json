@@ -3,7 +3,7 @@
   "info": {
     "displayName": "MovieDetails",
     "icon": "play",
-    "description": "Details für Film-Rezensionen"
+    "description": "Details for movie reviews"
   },
   "options": {},
   "attributes": {

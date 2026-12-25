@@ -34,8 +34,8 @@ export function getStrapiWriteHeaders(): HeadersInit {
 // ─── Queries ─────────────────────────────────
 
 /**
- * Nur die Felder, die eine Karte braucht. Keine Kommentare: Diese Daten gehen
- * teilweise an den Browser (Suche).
+ * Only the fields a card needs. No comments: this data partly
+ * goes to the browser (search).
  */
 const CARD_QUERY: Record<string, string> = {
   "fields[0]": "title",
@@ -52,7 +52,7 @@ const CARD_QUERY: Record<string, string> = {
   "populate[genres][fields][0]": "name",
 };
 
-/** Importierte Beiträge behalten ihr Originaldatum, neue haben keines. */
+/** Imported entries keep their original date, new ones have none. */
 function sortByDate(direction: "asc" | "desc" = "desc") {
   return `originalPublishedAt:${direction},publishedAt:${direction}`;
 }
@@ -94,7 +94,7 @@ async function fetchStrapi<T>(
     headers,
     next: {
       tags: options.tags || [],
-      // Änderungen aus dem Strapi-Admin erscheinen auch ohne Webhook.
+      // Changes from the Strapi admin show up even without a webhook.
       revalidate: options.revalidate ?? 300,
     },
   });
@@ -109,7 +109,7 @@ async function fetchStrapi<T>(
 
 // ─── Rezensionen ─────────────────────────────
 
-/** Die neuesten Rezensionen, optional mit Volltext. */
+/** The latest reviews, optionally with full text. */
 export async function getRezensionen(params?: {
   pageSize?: number;
   withContent?: boolean;
@@ -123,12 +123,12 @@ export async function getRezensionen(params?: {
   );
 }
 
-/** Alle Rezensionen, z. B. für die Sitemap. */
+/** All reviews, e.g. for the sitemap. */
 export async function getAlleRezensionen(): Promise<Rezension[]> {
   return fetchAllStrapi<Rezension>(rezensionQuery({}), ["rezensionen"]);
 }
 
-/** Alle Rezensionen eines Typs, optional nach Genre gefiltert. */
+/** All reviews of a type, optionally filtered by genre. */
 export async function getRezensionenByType(
   type: RezensionType,
   params?: { sort?: string; genre?: string }
@@ -137,14 +137,14 @@ export async function getRezensionenByType(
     rezensionQuery({
       "filters[type][$eq]": type,
       ...(params?.genre ? { "filters[genres][name][$containsi]": params.genre } : {}),
-      // Nur bekannte Werte: die Sortierung kommt aus der URL.
+      // Known values only: the sort order comes from the URL.
       sort: sortByDate(params?.sort === "publishedAt:asc" ? "asc" : "desc"),
     }),
     ["rezensionen"]
   );
 }
 
-/** Neueste Rezensionen desselben Typs ohne die aktuelle. */
+/** Latest reviews of the same type without the current one. */
 export async function getSimilarRezensionen(
   type: RezensionType,
   currentSlug: string,
@@ -160,7 +160,7 @@ export async function getSimilarRezensionen(
   );
 }
 
-/** Eine Rezension mit allen Feldern und ausschließlich freigegebenen Kommentaren. */
+/** One review with all fields and only approved comments. */
 export async function getRezensionBySlug(slug: string): Promise<Rezension | null> {
   const query = new URLSearchParams({
     "filters[slug][$eq]": slug,
@@ -218,9 +218,9 @@ export async function getLatestApprovedComments(limit = 5): Promise<LatestKommen
   }
 }
 
-// ─── Beiträge, Begriffe, Weiterleitungen ─────
+// ─── Posts, terms, redirects ─────────────────
 
-/** Lädt alle Seiten einer Collection (Strapi liefert höchstens 100 pro Anfrage). */
+/** Loads all pages of a collection (Strapi returns at most 100 per request). */
 async function fetchAllStrapi<T>(path: string, tags: string[]): Promise<T[]> {
   const items: T[] = [];
   for (let page = 1; ; page++) {
@@ -262,7 +262,7 @@ export async function getBegriff(key: string): Promise<Begriff | null> {
   return data[0] || null;
 }
 
-/** Begriffe, zu denen mindestens eine veröffentlichte Rezension existiert. */
+/** Terms for which at least one published review exists. */
 export async function getBegriffe(taxonomy?: string): Promise<Begriff[]> {
   const filter = taxonomy ? `&filters[taxonomy][$eq]=${encodeURIComponent(taxonomy)}` : "";
   const begriffe = await fetchAllStrapi<Begriff>(
@@ -302,8 +302,8 @@ export function getStrapiMediaUrl(url: string | undefined | null): string {
   if (!url) return "/placeholder.jpg";
   if (url.startsWith("http")) return url;
   
-  // Wir geben relative URLs (z.B. /uploads/...) zurück, damit sie über den 
-  // Next.js Rewrite in next.config.ts direkt durch den Proxy laufen.
-  // Das verhindert den strengen "resolved to private ip" Block in Next.js 14+
+  // Return relative URLs (e.g. /uploads/...) so that they go through the
+  // proxy via the Next.js rewrite in next.config.ts.
+  // This avoids the strict "resolved to private ip" block in Next.js 14+
   return url;
 }

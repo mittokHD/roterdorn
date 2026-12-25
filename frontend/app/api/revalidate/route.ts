@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid webhook secret" }, { status: 401 });
   }
 
-  // Sofort verfallen lassen: Der Webhook meldet eine bereits erfolgte Änderung.
+  // Expire immediately: the webhook reports a change that has already happened.
   for (const tag of TAGS) revalidateTag(tag, { expire: 0 });
 
   return NextResponse.json({ revalidated: true, now: Date.now() });

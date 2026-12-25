@@ -1,8 +1,8 @@
 import type { Event } from "@strapi/database/dist/lifecycles";
 
 /**
- * Benachrichtigt den Verfasser, sobald sein Kommentar freigeschaltet wird.
- * Für den Versand muss ein E-Mail-Provider konfiguriert sein (config/plugins.ts).
+ * Notifies the author as soon as their comment is approved.
+ * Sending requires a configured email provider (config/plugins.ts).
  */
 const UID = 'api::kommentar.kommentar';
 
@@ -12,7 +12,7 @@ function escapeHtml(value: string) {
 
 export default {
   async beforeUpdate(event: Event) {
-    // Vorherigen Stand merken: Der Admin sendet beim Speichern alle Felder mit.
+    // Remember the previous state: the admin sends all fields when saving.
     const previous = await strapi.db.query(UID).findOne({ where: event.params.where });
     event.state.wasApproved = previous?.isApproved === true;
   },
@@ -38,8 +38,8 @@ export default {
         html: `<p>Hallo ${escapeHtml(name)},</p><p>dein Kommentar zu <strong>${escapeHtml(title)}</strong> wurde freigegeben und ist jetzt öffentlich sichtbar.</p><p>Viele Grüße<br>Das roterdorn-Team</p>`,
       });
     } catch (err) {
-      // Ein Mailfehler darf die Freischaltung nicht verhindern.
-      strapi.log.error('Kommentar-Benachrichtigung fehlgeschlagen:', err);
+      // A mail error must not prevent the approval.
+      strapi.log.error('Comment notification failed:', err);
     }
   },
 };

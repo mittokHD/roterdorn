@@ -1,13 +1,15 @@
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import type { Rezension } from "@/lib/types";
 import { TYPE_META } from "@/lib/constants";
 import { getStrapiMediaUrl } from "@/lib/strapi";
 import RatingBadge from "@/components/ui/RatingBadge";
 import TypeBadge from "@/components/ui/TypeBadge";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 interface ReviewCardProps {
   rezension: Rezension;
+  locale: Locale;
 }
 
 interface CardTag {
@@ -17,7 +19,7 @@ interface CardTag {
 
 const MUSIC_DETAIL_TAG_ORDER = ["Label", "Genre", "Musiker"];
 
-export default function ReviewCard({ rezension }: ReviewCardProps) {
+export default function ReviewCard({ rezension, locale }: ReviewCardProps) {
   const meta = TYPE_META[rezension.type];
   const href = `/${meta.slug}/${rezension.slug}`;
   const coverUrl = getStrapiMediaUrl(rezension.cover?.url);
@@ -47,7 +49,7 @@ export default function ReviewCard({ rezension }: ReviewCardProps) {
           {/* Rating overlay */}
           {rezension.rating != null && (
             <div className="absolute top-3 right-3">
-              <RatingBadge rating={rezension.rating} size="md" />
+              <RatingBadge rating={rezension.rating} size="md" locale={locale} />
             </div>
           )}
 
@@ -60,7 +62,7 @@ export default function ReviewCard({ rezension }: ReviewCardProps) {
         {/* Content */}
         <div className="p-4 flex flex-col flex-1">
           <div className="mb-2">
-            <TypeBadge type={rezension.type} size="sm" />
+            <TypeBadge type={rezension.type} size="sm" locale={locale} />
           </div>
 
           <h3
@@ -73,7 +75,7 @@ export default function ReviewCard({ rezension }: ReviewCardProps) {
             <p
               className="text-sm mb-3 text-text-muted"
             >
-              von {rezension.autor.name}
+              {getDictionary(locale).review.by(rezension.autor.name)}
             </p>
           )}
 

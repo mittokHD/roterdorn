@@ -1,6 +1,6 @@
 /**
- * Richtet ein leeres Strapi für die E2E-Tests ein: API-Tokens, Testkonto und
- * Redaktionskonto. Nur für Wegwerf-Umgebungen.
+ * Prepares an empty Strapi for the E2E tests: API tokens, test account and
+ * editorial account. For throwaway environments only.
  */
 import { appendFileSync } from "node:fs";
 
@@ -50,7 +50,7 @@ await post("/api/auth/local/register", {
   password: E2E_USER_PASSWORD,
 });
 
-// Die Redaktionsadresse ist für die Registrierung gesperrt, daher direkt anlegen.
+// The editorial address is blocked for registration, so create it directly.
 const { roles } = await request("/api/users-permissions/roles", {}, writeToken);
 await post(
   "/api/users",

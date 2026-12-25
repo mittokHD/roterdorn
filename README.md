@@ -1,178 +1,180 @@
 # roterdorn.de
 
-Monorepo für die Medienrezensions-Plattform **roterdorn.de** — Bücher, Filme, Musik, Spiele und Events.
+Monorepo for the media review platform **roterdorn.de** — books, movies, music, games and events.
 
 **Stack:** Next.js 16 · Strapi v5 · PostgreSQL 16 · TypeScript · Docker
 
+The website interface is available in German (default) and English (`/en`); reviews and legal texts are German.
+
 ---
 
-## Inhaltsverzeichnis
+## Table of Contents
 
-- [Architektur](#architektur)
-- [Voraussetzungen](#voraussetzungen)
+- [Architecture](#architecture)
+- [Prerequisites](#prerequisites)
 - [Setup](#setup)
-- [Umgebungsvariablen](#umgebungsvariablen)
-- [Projektstruktur](#projektstruktur)
-- [Entwicklung](#entwicklung)
+- [Environment Variables](#environment-variables)
+- [Project Structure](#project-structure)
+- [Development](#development)
 - [Testing](#testing)
 - [API & Caching](#api--caching)
-- [Git-Workflow & Releases](#git-workflow--releases)
-- [Dokumentation](#dokumentation)
+- [Git Workflow & Releases](#git-workflow--releases)
+- [Documentation](#documentation)
 
 ---
 
-## Architektur
+## Architecture
 
 ```
 Browser
   │
   ▼
-Next.js 16 (Port 3000)          — App Router, Server Components, ISR
-  │  Server Components           → Datenabruf direkt von Strapi (intern)
-  │  API Routes (/api/*)         → Proxy mit Auth, Rate Limiting, Validierung
+Next.js 16 (port 3000)          — App Router, Server Components, ISR
+  │  Server Components           → fetch data directly from Strapi (internal)
+  │  API Routes (/api/*)         → proxy with auth, rate limiting, validation
   │
   ▼
-Strapi v5 (Port 1337)           — Headless CMS, REST API, Admin Panel
+Strapi v5 (port 1337)           — Headless CMS, REST API, admin panel
   │
   ▼
-PostgreSQL 16 (Port 5432)       — Persistente Datenhaltung
+PostgreSQL 16 (port 5432)       — Persistent data storage
 ```
 
-Das Frontend spricht **nie direkt** mit Strapi aus dem Browser. Alle schreibenden Operationen (Login, Kommentar) laufen über Next.js API-Routes, die Authentifizierung, Rate Limiting und Validierung kapseln.
+The browser **never talks to Strapi directly**. All write operations (login, comments) go through Next.js API routes, which encapsulate authentication, rate limiting and validation.
 
 ---
 
-## Voraussetzungen
+## Prerequisites
 
-Zum Starten genügt **Docker Desktop**. Für Legacy-Import, Tests und den Commit-Hook zusätzlich Node 22.
+**Docker Desktop** is enough to run the project. Legacy import, tests and the commit hook additionally need Node 22.
 
 ---
 
 ## Setup
 
-### 1. Repository klonen
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/mittokHD/roterdorn.git
 cd roterdorn
 ```
 
-### 2. Umgebungsvariablen anlegen
+### 2. Create environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Alle Pflichtfelder in `.env` ausfüllen — siehe [Umgebungsvariablen](#umgebungsvariablen).
+Fill in all required fields in `.env` — see [Environment Variables](#environment-variables).
 
-### 3. Projekt starten
+### 3. Start the project
 
 ```bash
 docker compose up --build
 ```
 
-Beim ersten Start werden alle Images gebaut und Abhängigkeiten installiert (ca. 3–5 Minuten).
+The first start builds all images and installs dependencies (about 3–5 minutes).
 
-| Dienst | URL |
+| Service | URL |
 |---|---|
 | Frontend | http://localhost:3000 |
 | Strapi Admin | http://localhost:1337/admin |
 | Strapi REST API | http://localhost:1337/api |
 
-### 4. Strapi einrichten (einmalig)
+### 4. Set up Strapi (once)
 
-Nach dem ersten Start im Admin Panel:
+After the first start, in the admin panel:
 
-1. Admin-Account erstellen unter http://localhost:1337/admin
-2. **Settings → API Tokens** → Read-only Token erstellen → in `.env` als `STRAPI_API_TOKEN` eintragen
-3. **Settings → API Tokens** → Full-access Token erstellen → in `.env` als `STRAPI_WRITE_TOKEN` eintragen
-4. **Settings → Webhooks** → Webhook anlegen:
+1. Create an admin account at http://localhost:1337/admin
+2. **Settings → API Tokens** → create a read-only token → add it to `.env` as `STRAPI_API_TOKEN`
+3. **Settings → API Tokens** → create a full-access token → add it to `.env` as `STRAPI_WRITE_TOKEN`
+4. **Settings → Webhooks** → create a webhook:
    - URL: `http://nextjs:3000/api/revalidate`
-   - Header: `x-webhook-secret: <REVALIDATION_SECRET aus .env>`
-   - Events: alle Eintrags-Ereignisse (auch Ändern, für die Freigabe von Kommentaren)
-5. Admin-Konto für die Website: **Content Manager → User** → Konto mit einer Adresse aus `ADMIN_CROSSPOST_EMAILS` anlegen (Rolle `Authenticated`). Die öffentliche Registrierung lehnt diese Adressen ab.
+   - Header: `x-webhook-secret: <REVALIDATION_SECRET from .env>`
+   - Events: all entry events (including update, for comment approval)
+5. Admin account for the website: **Content Manager → User** → create an account with an address from `ADMIN_CROSSPOST_EMAILS` (role `Authenticated`). Public registration rejects these addresses.
 
-### 5. Legacy-Daten importieren (einmalig)
+### 5. Import legacy data (once)
 
-Voraussetzung: `STRAPI_WRITE_TOKEN` ist in `.env` eingetragen. Die Skripte laufen auf dem Host (Node 22) und lesen über den Dienst `mysql-legacy` den WordPress-Dump `dorn_db.sql`. Er enthält personenbezogene Daten und gehört deshalb nicht ins Repository: vorher ins Projektverzeichnis legen.
+Prerequisite: `STRAPI_WRITE_TOKEN` is set in `.env`. The scripts run on the host (Node 22) and read the WordPress dump `dorn_db.sql` through the `mysql-legacy` service. The dump contains personal data and therefore does not belong in the repository: put it into the project directory first.
 
 ```bash
 docker compose --profile migration up -d mysql-legacy
 cd migration
 npm ci
-npm start               # Rezensionen anlegen
-npm run import:legacy   # Details, Redakteure, Begriffe, Weiterleitungen, Beiträge
+npm start               # Create reviews
+npm run import:legacy   # Details, editors, terms, redirects, posts
 ```
 
-`import:legacy` kann wiederholt werden: vorhandene Werte werden nicht überschrieben. Einzige Ausnahme: unveränderte Markdown-Texte aus früheren Läufen von `migrate.js` werden durch HTML ersetzt. Aktualisierte Rezensionen werden dabei neu veröffentlicht, also vorher offene Entwurfsänderungen klären.
+`import:legacy` can be repeated: existing values are not overwritten. The only exception: unchanged Markdown texts from earlier runs of `migrate.js` are replaced with HTML. Updated reviews are republished in the process, so resolve open draft changes first.
 
-### 6. Projekt beenden
+### 6. Stop the project
 
 ```bash
-docker compose down          # Container stoppen (Daten bleiben erhalten)
-docker compose down -v       # Container + Volumes löschen (Datenbank zurücksetzen)
+docker compose down          # Stop containers (data is kept)
+docker compose down -v       # Delete containers + volumes (reset database)
 ```
 
 ---
 
-## Umgebungsvariablen
+## Environment Variables
 
-Alle Variablen werden in einer einzigen `.env`-Datei im Root-Verzeichnis gesetzt und von Docker Compose an die jeweiligen Container weitergegeben.
+All variables are set in a single `.env` file in the root directory and passed to the containers by Docker Compose.
 
-### Datenbank
+### Database
 
-| Variable | Beschreibung | Beispiel |
+| Variable | Description | Example |
 |---|---|---|
-| `DATABASE_NAME` | Name der PostgreSQL-Datenbank | `roterdorn` |
-| `DATABASE_USERNAME` | Datenbanknutzer | `postgres` |
-| `DATABASE_PASSWORD` | Datenbankpasswort | `sicheres_passwort` |
+| `DATABASE_NAME` | Name of the PostgreSQL database | `roterdorn` |
+| `DATABASE_USERNAME` | Database user | `postgres` |
+| `DATABASE_PASSWORD` | Database password | `secure_password` |
 
 ### Strapi (Backend)
 
-| Variable | Beschreibung | Generieren mit |
+| Variable | Description | Generate with |
 |---|---|---|
-| `APP_KEYS` | Session-Keys (kommagetrennt) | `openssl rand -base64 32` (4×) |
-| `API_TOKEN_SALT` | Salt für API-Token-Generierung | `openssl rand -base64 32` |
-| `ADMIN_JWT_SECRET` | JWT-Secret für Admin-Panel | `openssl rand -base64 32` |
-| `JWT_SECRET` | JWT-Secret für Users-Permissions | `openssl rand -base64 32` |
-| `TRANSFER_TOKEN_SALT` | Salt für Transfer-Tokens | `openssl rand -base64 32` |
-| `ENCRYPTION_KEY` | Verschlüsselungsschlüssel | `openssl rand -base64 32` |
+| `APP_KEYS` | Session keys (comma-separated) | `openssl rand -base64 32` (4×) |
+| `API_TOKEN_SALT` | Salt for API token generation | `openssl rand -base64 32` |
+| `ADMIN_JWT_SECRET` | JWT secret for the admin panel | `openssl rand -base64 32` |
+| `JWT_SECRET` | JWT secret for Users-Permissions | `openssl rand -base64 32` |
+| `TRANSFER_TOKEN_SALT` | Salt for transfer tokens | `openssl rand -base64 32` |
+| `ENCRYPTION_KEY` | Encryption key | `openssl rand -base64 32` |
 
 ### Frontend
 
-| Variable | Beschreibung | Wert (lokal) |
+| Variable | Description | Value (local) |
 |---|---|---|
-| `NEXT_PUBLIC_STRAPI_URL` | Öffentliche Strapi-URL (Browser) | `http://localhost:1337` |
-| `STRAPI_INTERNAL_URL` | Docker-interne Strapi-URL (Server) | `http://strapi:1337` |
-| `STRAPI_API_TOKEN` | Read-only API Token (aus Strapi Admin) | — |
-| `STRAPI_WRITE_TOKEN` | Write API Token für Kommentare | — |
-| `REVALIDATION_SECRET` | Webhook-Secret für Cache-Invalidierung | `openssl rand -hex 32` |
-| `NEXT_PUBLIC_SITE_URL` | Öffentliche Site-URL (SEO) | `http://localhost:3000` |
+| `NEXT_PUBLIC_STRAPI_URL` | Public Strapi URL (browser) | `http://localhost:1337` |
+| `STRAPI_INTERNAL_URL` | Docker-internal Strapi URL (server) | `http://strapi:1337` |
+| `STRAPI_API_TOKEN` | Read-only API token (from Strapi admin) | — |
+| `STRAPI_WRITE_TOKEN` | Write API token for comments | — |
+| `REVALIDATION_SECRET` | Webhook secret for cache invalidation | `openssl rand -hex 32` |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL (SEO) | `http://localhost:3000` |
 
 ---
 
-## Projektstruktur
+## Project Structure
 
-| Pfad | Inhalt |
+| Path | Content |
 |---|---|
-| `frontend/` | Next.js-Anwendung |
+| `frontend/` | Next.js application |
 | `backend/` | Strapi |
-| `migration/` | Einmaliger Import aus der WordPress-Datenbank |
-| `docs/` | Wissensbasis, siehe [Dokumentation](#dokumentation) |
-| `docker-compose.yml` | Lokale Entwicklungsumgebung |
+| `migration/` | One-off import from the WordPress database |
+| `docs/` | Knowledge base, see [Documentation](#documentation) |
+| `docker-compose.yml` | Local development environment |
 
 ---
 
-## Entwicklung
+## Development
 
 ```bash
-docker compose up postgres strapi    # Nur Backend
-docker compose up nextjs             # Frontend (startet Strapi mit)
+docker compose up postgres strapi    # Backend only
+docker compose up nextjs             # Frontend (starts Strapi as well)
 docker compose logs -f nextjs
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
-Nach geänderten Abhängigkeiten (`package.json`) die Pakete in die Container-Volumes installieren:
+After changed dependencies (`package.json`), install the packages into the container volumes:
 
 ```bash
 docker compose build
@@ -180,23 +182,23 @@ docker compose run --rm nextjs npm ci
 docker compose run --rm strapi npm ci
 ```
 
-Die Compose-Umgebung ist nur für die Entwicklung gedacht (`npm run dev` / `strapi develop`), nicht für den Betrieb.
+The Compose environment is meant for development only (`npm run dev` / `strapi develop`), not for production.
 
 ---
 
 ## Testing
 
-Die GitHub-Action `CI` läuft bei jedem Push (und manuell unter **Actions → CI → Run workflow**):
+The GitHub Action `CI` runs on every push (and manually under **Actions → CI → Run workflow**):
 
-| Job | Prüft |
+| Job | Checks |
 |---|---|
-| Frontend | Lint, Typen, Unit-Tests, Build |
-| Backend | Typen |
-| E2E | Strapi-Start, Migration mit erfundenen Testdaten (`migration/fixtures/`), Browser-Tests auf Desktop und Mobil |
+| Frontend | Lint, types, unit tests, build |
+| Backend | Types |
+| E2E | Strapi start, migration with invented test data (`migration/fixtures/`), browser tests on desktop and mobile |
 
-Schlägt ein Browser-Test fehl, hängen Bericht und Strapi-Log als Artefakt `e2e-bericht` am Lauf.
+If a browser test fails, the report and the Strapi log are attached to the run as the artifact `e2e-report`.
 
-Lokal:
+Locally:
 
 ```bash
 cd frontend
@@ -206,58 +208,58 @@ npm run typecheck
 npm run test:run
 ```
 
-E2E-Tests brauchen das laufende Projekt mit mindestens einer Buch-Rezension und ein Testkonto:
+E2E tests need the running project with at least one book review and a test account:
 
 ```bash
 npx playwright install chromium
 E2E_USER_EMAIL=test@example.com E2E_USER_PASSWORD=... npm run test:e2e
 ```
 
-Sie legen Testkommentare an; nicht gegen die Produktion ausführen.
+They create test comments; do not run them against production.
 
 ---
 
 ## API & Caching
 
-Abfragen an Strapi werden gecacht (5 Minuten bis 1 Stunde) und per Webhook sofort verworfen. Manuell, z. B. nach einem Import:
+Queries to Strapi are cached (5 minutes to 1 hour) and discarded immediately via webhook. Manually, e.g. after an import:
 
 ```bash
 curl -X POST http://localhost:3000/api/revalidate -H "x-webhook-secret: <REVALIDATION_SECRET>"
 ```
 
-### Sicherheit
+### Security
 
-| Schicht | Maßnahme |
+| Layer | Measure |
 |---|---|
-| Sitzung | httpOnly-Cookie |
-| Rate Limit | Kommentare 5/min, Login 10/min (je IP und je Konto), Registrierung 3/min |
-| Eingaben | `lib/schemas.ts` |
-| XSS | Allowlist-Sanitizer (`sanitize-html`) für CMS-HTML |
-| Admin | Adressen aus `ADMIN_CROSSPOST_EMAILS`, gegen Selbstregistrierung gesperrt |
-| Spam | Honeypot im Kommentarformular, Freigabe durch die Redaktion |
+| Session | httpOnly cookie |
+| Rate limit | Comments 5/min, login 10/min (per IP and per account), registration 3/min |
+| Input | `lib/schemas.ts` |
+| XSS | Allowlist sanitizer (`sanitize-html`) for CMS HTML |
+| Admin | Addresses from `ADMIN_CROSSPOST_EMAILS`, blocked for self-registration |
+| Spam | Honeypot in the comment form, approval by the editorial team |
 
 ---
 
-## Git-Workflow & Releases
+## Git Workflow & Releases
 
-`main` enthält den veröffentlichten Stand, `dev` die laufende Arbeit. Arbeitsbranches zweigen von `dev` ab. Commit-Nachrichten folgen Conventional Commits; den lokalen Prüf-Hook einmal aktivieren:
+`main` holds the released state, `dev` the work in progress. Work branches branch off `dev`. Commit messages follow Conventional Commits; enable the local check hook once:
 
 ```bash
 git config core.hooksPath .githooks
 ```
 
-Pull Requests nach `dev` werden bei grüner CI automatisch gemergt, Unfertiges daher als Draft öffnen.
+Pull requests into `dev` are merged automatically once CI is green, so open unfinished work as a draft.
 
-Ein Merge von `dev` nach `main` (mit Merge-Commit) erzeugt automatisch eine SemVer-Version samt GitHub-Release. Details: [Git-Workflow](./docs/playbooks/git-workflow.md), [Release](./docs/playbooks/release.md).
-
----
-
-## Dokumentation
-
-Die ausführliche Doku liegt in [`docs/`](./docs/index.md) im Open Knowledge Format. Anleitung für KI-Agenten: [AGENTS.md](./AGENTS.md).
+A merge from `dev` into `main` (with a merge commit) automatically creates a SemVer version including a GitHub release. Details: [Git workflow](./docs/playbooks/git-workflow.md), [Release](./docs/playbooks/release.md).
 
 ---
 
-## Lizenz
+## Documentation
 
-© roterdorn.de — Alle Rechte vorbehalten.
+The detailed documentation is in [`docs/`](./docs/index.md) in Open Knowledge Format. Instructions for AI agents: [AGENTS.md](./AGENTS.md).
+
+---
+
+## License
+
+© roterdorn.de — All rights reserved.

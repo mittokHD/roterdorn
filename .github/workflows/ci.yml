@@ -1,7 +1,7 @@
 name: CI
 
 on:
-  # Pull Requests prüfen den Merge-Stand, Pushes nur noch die Hauptbranches.
+  # Pull requests check the merge result, pushes only run for the main branches.
   push:
     branches: [main, dev]
   pull_request:
@@ -13,19 +13,19 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Auf main läuft ein Release; den darf kein neuer Push abbrechen.
+  # A release runs on main; a new push must not cancel it.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   docs:
-    name: Doku (OKF-Bundle)
+    name: Docs (OKF bundle)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - run: node .github/scripts/docs-check.mjs
 
   frontend:
-    name: Frontend (Lint, Typen, Unit-Tests, Build)
+    name: Frontend (lint, types, unit tests, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -44,7 +44,7 @@ jobs:
       - run: npm run build
 
   backend:
-    name: Backend (Typen)
+    name: Backend (types)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -60,7 +60,7 @@ jobs:
       - run: npm run typecheck
 
   e2e:
-    name: E2E (Migration, Strapi, Browser)
+    name: E2E (migration, Strapi, browser)
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -83,7 +83,7 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -proot" --health-interval 5s --health-retries 30
 
-    # Alle Werte gelten nur für diese Wegwerf-Umgebung und sind keine Geheimnisse.
+    # All values apply only to this throwaway environment and are not secrets.
     env:
       DATABASE_CLIENT: postgres
       DATABASE_HOST: 127.0.0.1
@@ -128,10 +128,10 @@ jobs:
       - run: npm ci
         working-directory: migration
 
-      - name: Testdaten in MySQL laden
+      - name: Load test data into MySQL
         run: mysql -h 127.0.0.1 -P 3308 -uroot -proot wp_legacy < migration/fixtures/wp-mini.sql
 
-      - name: Strapi bauen und starten
+      - name: Build and start Strapi
         working-directory: backend
         run: |
           mkdir -p public/uploads
@@ -139,45 +139,45 @@ jobs:
           nohup npm run start > ../strapi.log 2>&1 &
           timeout 120 bash -c 'until curl -sf http://127.0.0.1:1337/_health; do sleep 2; done'
 
-      - name: Tokens und Testkonten anlegen
+      - name: Create tokens and test accounts
         run: node .github/scripts/e2e-setup.mjs
 
-      - name: Migration ausführen
+      - name: Run migration
         working-directory: migration
         run: |
           npm start
           npm run import:legacy
-          # Ein zweiter Lauf darf nichts Neues anlegen.
+          # A second run must not create anything new.
           npm run import:legacy | tee second-run.log
-          ! grep -E ": [1-9][0-9]* angelegt" second-run.log
+          ! grep -E ": [1-9][0-9]* created" second-run.log
 
-      - name: Frontend bauen
+      - name: Build frontend
         working-directory: frontend
         run: npm run build
 
-      - name: Browser-Tests
+      - name: Browser tests
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
 
-      - name: Bericht und Strapi-Log sichern
+      - name: Save report and Strapi log
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: e2e-bericht
+          name: e2e-report
           path: |
             frontend/playwright-report
             frontend/test-results
             strapi.log
           retention-days: 7
 
-  # Nur nach dev. main bleibt manuell, weil jeder Merge dort ein Release erzeugt.
+  # Only into dev. main stays manual because every merge there creates a release.
   automerge:
-    name: Auto-Merge nach dev
+    name: Auto-merge into dev
     needs: [docs, frontend, backend, e2e]
-    # Läuft auch bei roten Prüfungen, um den Grund an den PR zu schreiben.
-    # Forks und Dependabot haben nur Leserechte, Drafts bleiben liegen.
+    # Also runs on failed checks to write the reason to the PR.
+    # Forks and Dependabot only have read access, drafts are left alone.
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
@@ -193,11 +193,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          # Skript aus dem Zielbranch, nicht aus dem PR.
+          # Script from the target branch, not from the PR.
           ref: ${{ github.base_ref }}
           fetch-depth: 0
-      # Titel und SHAs nur über Umgebungsvariablen übergeben (kein Einschleusen in die Shell).
-      - name: Mergen
+      # Pass title and SHAs via environment variables only (no injection into the shell).
+      - name: Merge
         env:
           GITHUB_TOKEN: ${{ github.token }}
           NEEDS: ${{ toJSON(needs) }}
@@ -209,12 +209,12 @@ jobs:
           TESTED_SHA: ${{ github.sha }}
         run: |
           if [ ! -f .github/scripts/auto-merge.mjs ]; then
-            echo "::notice::Im Zielbranch gibt es noch kein Auto-Merge."
+            echo "::notice::The target branch has no auto-merge yet."
             exit 0
           fi
           node .github/scripts/auto-merge.mjs
 
-  # Nur auf main und erst, wenn alle Prüfungen grün sind.
+  # Only on main and only when all checks are green.
   release:
     name: Release (SemVer)
     needs: [docs, frontend, backend, e2e]

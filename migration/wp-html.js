@@ -1,4 +1,4 @@
-// WordPress speichert Absätze als Leerzeilen; das Frontend erwartet HTML.
+// WordPress stores paragraphs as blank lines; the frontend expects HTML.
 
 const BLOCK_TAGS = "address|article|aside|blockquote|div|figure|figcaption|footer|form|h[1-6]|header|hr|main|nav|ol|p|pre|section|table|ul";
 

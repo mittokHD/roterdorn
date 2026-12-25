@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { getAlleRezensionen, getBegriffe, getBeitraege } from "@/lib/strapi";
 import { CATEGORY_TYPES, EDITORIAL_NAV_ITEMS, TYPE_META } from "@/lib/constants";
 import { SITE_URL } from "@/lib/config";
+import { localizeHref } from "@/lib/i18n/config";
 
 export const revalidate = 3600;
 
@@ -14,16 +15,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .map((entry) => `/${entry.section}/${entry.slug}`);
   const taxonomyRoutes = (await getBegriffe().catch(() => [])).map((begriff) => `/${begriff.key}`);
 
+  // List pages exist in both languages. Legal texts and articles are German only.
+  const localizedRoutes = ["", "/suche", ...categoryRoutes, ...editorialRoutes, ...taxonomyRoutes];
+  const englishRoutes = localizedRoutes.map((route) => localizeHref(route || "/", "en"));
+
   const staticRoutes = [
-    "",
-    "/suche",
+    ...localizedRoutes,
+    ...englishRoutes,
     "/ueber-uns",
     "/impressum",
     "/datenschutz",
-    ...categoryRoutes,
-    ...editorialRoutes,
     ...editorialDetailRoutes,
-    ...taxonomyRoutes,
   ].map((route) => ({
     url: `${SITE_URL}${route}`,
     lastModified: new Date(),
