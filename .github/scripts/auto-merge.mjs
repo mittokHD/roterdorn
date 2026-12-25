@@ -3,23 +3,21 @@
  * Merges a pull request if all checks are green, the pipeline is unchanged and exactly the tested
  * state goes into the target branch. Otherwise a comment on the PR names the reason.
  *
- * The workflow runs the version from the target branch: a PR cannot loosen these rules itself.
+ * Runs after CI via "workflow_run", with workflow and script from the default branch:
+ * a PR cannot loosen these rules itself.
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 const {
   GITHUB_API_URL: api = "https://api.github.com",
   GITHUB_REPOSITORY: repo,
-  GITHUB_RUN_ID: runId,
+  GITHUB_EVENT_PATH: eventPath,
   GITHUB_TOKEN: token,
-  PR_NUMBER: pr,
-  PR_TITLE: title,
-  HEAD_SHA: headSha,
-  BASE_SHA: baseSha,
-  BASE_REF: baseRef,
-  TESTED_SHA: testedSha,
 } = process.env;
-const needs = JSON.parse(process.env.NEEDS);
+const { workflow_run: run } = JSON.parse(readFileSync(eventPath, "utf8"));
+const baseRef = "dev";
+let pr;
 
 async function github(path, { method = "GET", body } = {}) {
   const response = await fetch(`${api}/repos/${repo}/${path}`, {
@@ -49,17 +47,15 @@ async function changesPipeline() {
 }
 
 /** One line per failed job with link and failed step. */
-async function describeFailures(failed) {
-  const { jobs } = await github(`actions/runs/${runId}/jobs?filter=latest&per_page=100`).catch(() => ({
-    jobs: [],
-  }));
+async function describeFailures() {
+  const { jobs } = await github(`actions/runs/${run.id}/jobs?filter=latest&per_page=100`);
   const lines = jobs
     .filter((job) => job.conclusion && !["success", "skipped"].includes(job.conclusion))
     .map((job) => {
       const step = job.steps?.find((entry) => entry.conclusion === "failure");
       return `- [${job.name}](${job.html_url})${step ? `: step \`${step.name}\`` : ""}`;
     });
-  return (lines.length ? lines : failed.map((name) => `- \`${name}\``)).join("\n");
+  return lines.join("\n") || `- [CI](${run.html_url}): ${run.conclusion}`;
 }
 
 async function refuse(reason) {
@@ -71,15 +67,36 @@ async function refuse(reason) {
 }
 
 async function merge() {
-  const failed = Object.keys(needs).filter((name) => needs[name].result !== "success");
-  if (failed.length) {
-    return refuse(`These checks are not green:\n\n${await describeFailures(failed)}`);
+  const owner = repo.split("/")[0];
+  const head = encodeURIComponent(`${owner}:${run.head_branch}`);
+  const [open] = await github(`pulls?state=open&base=${baseRef}&head=${head}`);
+  if (!open) return console.log(`No open PR into ${baseRef} for this branch.`);
+  pr = open.number;
+
+  const info = await github(`pulls/${pr}`);
+  if (info.draft || info.user.login === "dependabot[bot]") return console.log("Left alone.");
+  if (info.head.sha !== run.head_sha) return console.log("The PR has changed in the meantime, nothing to do.");
+
+  if (run.conclusion !== "success") {
+    return refuse(`These checks are not green:\n\n${await describeFailures()}`);
+  }
+
+  // The merge commit that CI tested, see "run-name" in ci.yml.
+  const testedSha = run.display_title.match(/^tested ([0-9a-f]{40}) /)?.[1];
+  if (!testedSha) return refuse(`The CI run does not name the tested commit. Update the branch ("Update branch").`);
+  const [tested, current] = await Promise.all([
+    github(`commits/${testedSha}`),
+    github(`git/ref/heads/${baseRef}`),
+  ]);
+  const [testedBase, testedHead] = tested.parents.map((parent) => parent.sha);
+  if (testedBase !== current.object.sha || testedHead !== run.head_sha) {
+    return refuse(`\`${baseRef}\` has changed since the test. Update the branch ("Update branch").`);
   }
 
   try {
     execFileSync(
       process.execPath,
-      [".github/scripts/commit-lint.mjs", "--title", title, "--range", `${baseSha}..${headSha}`],
+      [".github/scripts/commit-lint.mjs", "--title", info.title, "--range", `${testedBase}..${run.head_sha}`],
       { encoding: "utf8", stdio: "pipe" },
     );
   } catch (error) {
@@ -87,25 +104,13 @@ async function merge() {
     return refuse(`Title or commits violate Conventional Commits:\n\n\`\`\`\n${output}\n\`\`\``);
   }
 
-  if (await changesPipeline()) {
-    return refuse("The PR changes the pipeline (`.github/`). Merge such changes yourself.");
-  }
-
-  const info = await github(`pulls/${pr}`);
-  if (info.state !== "open" || info.draft || info.head.sha !== headSha) {
-    return console.log("The PR has changed in the meantime, nothing to do.");
-  }
-
-  const [tested, current] = await Promise.all([
-    github(`commits/${testedSha}`),
-    github(`git/ref/heads/${baseRef}`),
-  ]);
-  if (tested.parents[0].sha !== current.object.sha) {
-    return refuse(`\`${baseRef}\` has changed since the test. Update the branch ("Update branch").`);
+  // GitHub lists at most 3000 files, anything beyond could not be checked.
+  if (info.changed_files > 3000 || (await changesPipeline())) {
+    return refuse("The PR changes the pipeline (`.github/`) or is too large to check. Merge it yourself.");
   }
 
   try {
-    await github(`pulls/${pr}/merge`, { method: "PUT", body: { merge_method: "merge", sha: headSha } });
+    await github(`pulls/${pr}/merge`, { method: "PUT", body: { merge_method: "merge", sha: run.head_sha } });
   } catch (error) {
     process.exitCode = 1;
     return refuse(`The merge failed: ${error.message}`);

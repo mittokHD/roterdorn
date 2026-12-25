@@ -1,0 +1,40 @@
+name: Auto-merge
+
+# workflow_run always uses this file and the script from the default branch,
+# so a pull request cannot change the rules it is checked against.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: automerge-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  # Only into dev. main stays manual because every merge there creates a release.
+  automerge:
+    name: Auto-merge into dev
+    # Also runs on failed checks to write the reason to the PR. Forks and Dependabot are left alone.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled' &&
+      github.event.workflow_run.conclusion != 'skipped' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      # Default branch, never the PR. Full history for the commit check.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - name: Merge
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/auto-merge.mjs
