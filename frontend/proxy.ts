@@ -1,15 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { LEGACY_REVIEW_SLUG_TARGETS } from "@/lib/legacy-review-aliases.generated";
+import { TYPE_META } from "@/lib/constants";
+import { getWeiterleitung } from "@/lib/strapi";
 
-const TYPE_SLUG_BY_LABEL = {
-  Buch: "buch",
-  Film: "film",
-  Musik: "musik",
-  Spiel: "spiel",
-  Event: "event",
-} as const;
+const TYPE_SLUGS = new Set(Object.values(TYPE_META).map((meta) => meta.slug));
 
-const VALID_TYPE_SLUGS: Set<string> = new Set(Object.values(TYPE_SLUG_BY_LABEL));
 const EVENT_ARCHIVE_ALIASES: Record<string, string> = {
   events: "/event",
   veranstaltung: "/event?genre=Veranstaltungen",
@@ -19,7 +13,7 @@ const EVENT_ARCHIVE_ALIASES: Record<string, string> = {
   theater: "/event?genre=Theater",
 };
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const segments = pathname.split("/").filter(Boolean);
   const [firstSegment, secondSegment] = segments;
@@ -32,19 +26,13 @@ export function proxy(request: NextRequest) {
     return redirectTo(request, EVENT_ARCHIVE_ALIASES[firstSegment]);
   }
 
-  if (!firstSegment || !secondSegment || !VALID_TYPE_SLUGS.has(firstSegment)) {
-    return NextResponse.next();
+  // Alte URL-Slugs hier auflösen: nur so gibt es einen echten 308.
+  if (secondSegment && TYPE_SLUGS.has(firstSegment)) {
+    const target = await getWeiterleitung(secondSegment);
+    if (target) return redirectTo(request, `/${TYPE_META[target.type].slug}/${target.slug}`);
   }
 
-  const target = LEGACY_REVIEW_SLUG_TARGETS[secondSegment];
-  if (!target) return NextResponse.next();
-
-  const targetTypeSlug = TYPE_SLUG_BY_LABEL[target.type];
-  const targetPath = `/${targetTypeSlug}/${target.slug}`;
-
-  if (pathname === targetPath) return NextResponse.next();
-
-  return redirectTo(request, targetPath);
+  return NextResponse.next();
 }
 
 function redirectTo(request: NextRequest, targetPath: string) {

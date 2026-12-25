@@ -1,0 +1,26 @@
+{
+  "kind": "collectionType",
+  "collectionName": "weiterleitungen",
+  "info": {
+    "singularName": "weiterleitung",
+    "pluralName": "weiterleitungen",
+    "displayName": "Weiterleitung",
+    "description": "Alte URL-Slugs, die auf eine Rezension zeigen"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "from": {
+      "type": "string",
+      "required": true,
+      "unique": true
+    },
+    "rezension": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::rezension.rezension"
+    }
+  }
+}

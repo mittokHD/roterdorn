@@ -7,6 +7,9 @@ import CategoriesSection from "@/components/home/CategoriesSection";
 import LatestReviewsSection from "@/components/home/LatestReviewsSection";
 import LatestCommentsSection from "@/components/home/LatestCommentsSection";
 
+// Auch ohne Webhook (und wenn Strapi beim Build fehlte) wird neu erzeugt.
+export const revalidate = 300;
+
 /**
  * HomePage Component
  * 

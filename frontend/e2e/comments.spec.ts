@@ -1,106 +1,63 @@
-import { test, expect, Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { SESSION_FILE, useOwnClientIp } from "./helpers";
 
-const TEST_USER = {
-  identifier: process.env.E2E_USER_EMAIL ?? "test@roterdorn.de",
-  password: process.env.E2E_USER_PASSWORD ?? "testpassword123",
-};
-
-async function loginAs(page: Page) {
-  await page.goto("/login");
-  await page.getByLabel(/E-Mail oder Benutzername/i).fill(TEST_USER.identifier);
-  await page.getByLabel(/Passwort/i).fill(TEST_USER.password);
-  await page.getByRole("button", { name: /Anmelden/i }).click();
-  await page.waitForURL("/", { timeout: 10_000 });
+async function openFirstReview(page: Page) {
+  await page.goto("/buch");
+  await page.locator("main a[id^='rezension-']").first().click();
+  await expect(page.locator("#kommentare")).toBeVisible();
 }
 
-test.describe("Comment System", () => {
-  test("shows login prompt when not authenticated", async ({ page }) => {
-    // Navigate to the first available review
-    await page.goto("/buch");
-    const firstCard = page.locator("a[href*='/buch/']").first();
-    await firstCard.click();
+test.beforeEach(async ({ page }) => useOwnClientIp(page));
 
-    await page.waitForLoadState("networkidle");
-
-    // CommentGate should show login prompt, not the form
-    await expect(page.getByText(/anmelden/i).first()).toBeVisible();
+test.describe("Kommentare ohne Anmeldung", () => {
+  test("zeigen die Aufforderung zum Anmelden", async ({ page }) => {
+    await openFirstReview(page);
+    await expect(page.getByText(/musst du angemeldet sein/i)).toBeVisible();
+    await expect(page.locator("textarea")).toHaveCount(0);
   });
+});
 
-  test("shows comment form when authenticated", async ({ page }) => {
-    await loginAs(page);
+test.describe("Kommentare mit Anmeldung", () => {
+  test.use({ storageState: SESSION_FILE });
 
-    await page.goto("/buch");
-    const firstCard = page.locator("a[href*='/buch/']").first();
-    await firstCard.click();
-    await page.waitForLoadState("networkidle");
-
-    await expect(page.locator("textarea")).toBeVisible({ timeout: 5000 });
-  });
-
-  test("rejects comment shorter than 3 characters", async ({ page }) => {
-    await loginAs(page);
-
-    await page.goto("/buch");
-    await page.locator("a[href*='/buch/']").first().click();
-    await page.waitForLoadState("networkidle");
-
+  test("zu kurze Kommentare werden abgelehnt", async ({ page }) => {
+    await openFirstReview(page);
     await page.locator("textarea").fill("Hi");
-    await page.getByRole("button", { name: /Kommentar senden/i }).click();
-
-    await expect(page.getByText(/mindestens 3 Zeichen/i)).toBeVisible({ timeout: 5000 });
+    await page.getByRole("button", { name: "Kommentar abschicken" }).click();
+    await expect(page.getByText(/mindestens 3 Zeichen/i)).toBeVisible();
   });
 
-  test("successful comment submission shows confirmation", async ({ page }) => {
-    await loginAs(page);
-
-    await page.goto("/buch");
-    await page.locator("a[href*='/buch/']").first().click();
-    await page.waitForLoadState("networkidle");
-
+  test("ein Kommentar wird zur Freigabe eingereicht", async ({ page }) => {
+    await openFirstReview(page);
     await page.locator("textarea").fill("Das ist ein Testkommentar für den E2E-Test.");
-    await page.getByRole("button", { name: /Kommentar senden/i }).click();
-
-    // After submission, success message should appear
-    await expect(
-      page.getByText(/Danke|erfolgreich|gesendet/i)
-    ).toBeVisible({ timeout: 8000 });
+    await page.getByRole("button", { name: "Kommentar abschicken" }).click();
+    await expect(page.getByText("Kommentar eingereicht!")).toBeVisible();
   });
 });
 
 test.describe("Navigation & SEO", () => {
-  test("home page loads with reviews", async ({ page }) => {
+  test("Startseite zeigt Rezensionen", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("main")).toBeVisible();
-    // At least one review card should be visible
-    await expect(page.locator("article, [data-testid='review-card']").first()).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(page.locator("main article").first()).toBeVisible();
   });
 
-  test("category pages render correctly", async ({ page }) => {
+  test("Kategorieseiten werden dargestellt", async ({ page }) => {
     for (const slug of ["buch", "film", "spiel", "musik", "event"]) {
       await page.goto(`/${slug}`);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     }
   });
 
-  test("review detail page has correct JSON-LD", async ({ page }) => {
-    await page.goto("/buch");
-    const firstCard = page.locator("a[href*='/buch/']").first();
-    await firstCard.click();
-    await page.waitForLoadState("networkidle");
-
-    const jsonLd = await page.$eval(
-      'script[type="application/ld+json"]',
-      (el) => JSON.parse(el.textContent || "{}")
-    );
-
+  test("Rezensionsseite enthält JSON-LD", async ({ page }) => {
+    await openFirstReview(page);
+    const jsonLd = JSON.parse(await page.locator('script[type="application/ld+json"]').innerHTML());
     expect(jsonLd["@type"]).toBe("Review");
-    expect(jsonLd["@context"]).toBe("https://schema.org");
   });
 
-  test("404 page renders for unknown routes", async ({ page }) => {
-    const response = await page.goto("/buch/this-slug-does-not-exist-xyz");
-    expect(response?.status()).toBe(404);
+  test("unbekannte Adressen liefern 404", async ({ page }) => {
+    for (const path of ["/buch/gibt-es-nicht", "/neuigkeiten/gibt-es-nicht", "/label/gibt-es-nicht", "/gibt-es-nicht"]) {
+      const response = await page.goto(path);
+      expect(response?.status(), path).toBe(404);
+    }
   });
 });

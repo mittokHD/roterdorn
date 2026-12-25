@@ -117,10 +117,11 @@ export default function CrosspostPanel({ items }: CrosspostPanelProps) {
 
         <div className="mt-5 space-y-4">
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-text-secondary">
+            <label htmlFor="crosspost-message" className="mb-1.5 block text-sm font-medium text-text-secondary">
               Beitragstext
             </label>
             <textarea
+              id="crosspost-message"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               placeholder={preparedMessage}

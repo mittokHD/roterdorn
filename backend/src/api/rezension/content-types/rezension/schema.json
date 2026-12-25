@@ -26,7 +26,9 @@
     "cover": {
       "type": "media",
       "multiple": false,
-      "allowedTypes": ["images"]
+      "allowedTypes": [
+        "images"
+      ]
     },
     "rating": {
       "type": "decimal",
@@ -35,7 +37,13 @@
     },
     "type": {
       "type": "enumeration",
-      "enum": ["Buch", "Film", "Musik", "Spiel", "Event"],
+      "enum": [
+        "Buch",
+        "Film",
+        "Musik",
+        "Spiel",
+        "Event"
+      ],
       "required": true
     },
     "details": {
@@ -71,6 +79,15 @@
       "relation": "oneToMany",
       "target": "api::kommentar.kommentar",
       "mappedBy": "rezension"
+    },
+    "originalPublishedAt": {
+      "type": "datetime"
+    },
+    "begriffe": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::begriff.begriff",
+      "inversedBy": "rezensionen"
     }
   }
 }

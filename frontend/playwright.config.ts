@@ -1,8 +1,4 @@
-// Playwright E2E Test Configuration
-// Install when npm registry is available:
-//   npm install -D @playwright/test
-//   npx playwright install chromium
-
+// Voraussetzung: laufendes Backend und ein Testkonto (E2E_USER_EMAIL, E2E_USER_PASSWORD).
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
@@ -18,11 +14,13 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "Mobile Safari", use: { ...devices["iPhone 14"] } },
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, dependencies: ["setup"] },
   ],
   webServer: {
-    command: "npm run dev",
+    // In der Pipeline gegen den Produktions-Build testen.
+    command: process.env.CI ? "npm run start" : "npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

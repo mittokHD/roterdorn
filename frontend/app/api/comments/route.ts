@@ -1,20 +1,16 @@
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 import { STRAPI_INTERNAL_URL } from "@/lib/config";
-import { checkRateLimit } from "@/lib/rateLimit";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { parseComment } from "@/lib/schemas";
 import { getStrapiWriteHeaders } from "@/lib/strapi";
 
 export async function POST(request: Request) {
   try {
     // ── Rate limiting ────────────────────────────────────────────────────
-    const headersList = await headers();
-    const ip =
-      headersList.get("x-forwarded-for")?.split(",")[0].trim() ??
-      headersList.get("x-real-ip") ??
-      "unknown";
+    const ip = getClientIp(await headers());
 
-    const { allowed, retryAfter } = checkRateLimit(ip);
+    const { allowed, retryAfter } = checkRateLimit(`comment:${ip}`);
     if (!allowed) {
       return NextResponse.json(
         { error: `Zu viele Anfragen. Bitte warte ${retryAfter} Sekunden.` },
@@ -47,7 +43,7 @@ export async function POST(request: Request) {
     const strapiUser = await userRes.json();
 
     // ── Input validation ─────────────────────────────────────────────────
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
     const parsed = parseComment(body);
 
     if (!parsed.success) {

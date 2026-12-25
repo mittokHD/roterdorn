@@ -8,15 +8,15 @@ import type {
   MusicDetails,
   EventDetails,
   RezensionType,
+  DetailRow as DetailRowData,
 } from "@/lib/types";
 import { TYPE_META } from "@/lib/constants";
-import type { LegacyReviewDetails, LegacyReviewDetailRow } from "@/lib/legacy-review-details.generated";
 
 interface DetailSectionProps {
   details: DetailComponent[];
   type: RezensionType;
-  legacyDetails?: LegacyReviewDetails;
-  customRows?: LegacyReviewDetailRow[];
+  /** Frei beschriftete Zeilen; haben Vorrang vor den Komponenten-Details. */
+  rows?: DetailRowData[];
   coverUrl?: string;
   coverAlt?: string;
 }
@@ -111,18 +111,17 @@ const DETAIL_RENDERERS: Record<string, (d: DetailComponent) => React.ReactNode> 
 export default function DetailSection({
   details,
   type,
-  legacyDetails,
-  customRows = [],
+  rows = [],
   coverUrl,
   coverAlt,
 }: DetailSectionProps) {
-  const mergedRows = mergeDetailRows(legacyDetails?.rows || [], customRows);
+  const filledRows = rows.filter((row) => row.values?.length);
 
-  if (mergedRows.length) {
+  if (filledRows.length) {
     return (
-      <LegacyDetailCard
+      <RowDetailCard
         type={type}
-        rows={mergedRows}
+        rows={filledRows}
         coverUrl={coverUrl}
         coverAlt={coverAlt}
       />
@@ -147,30 +146,14 @@ export default function DetailSection({
   );
 }
 
-function mergeDetailRows(baseRows: LegacyReviewDetailRow[], customRows: LegacyReviewDetailRow[]) {
-  const rows = [...baseRows];
-
-  for (const customRow of customRows) {
-    if (!customRow.values?.length) continue;
-    const existingIndex = rows.findIndex((row) => row.label.toLowerCase() === customRow.label.toLowerCase());
-    if (existingIndex >= 0) {
-      rows[existingIndex] = customRow;
-    } else {
-      rows.push(customRow);
-    }
-  }
-
-  return rows;
-}
-
-function LegacyDetailCard({
+function RowDetailCard({
   type,
   rows,
   coverUrl,
   coverAlt,
 }: {
   type: RezensionType;
-  rows: LegacyReviewDetailRow[];
+  rows: DetailRowData[];
   coverUrl?: string;
   coverAlt?: string;
 }) {
@@ -185,7 +168,7 @@ function LegacyDetailCard({
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_180px]">
         <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {rows.map((row) => (
-            <LegacyDetailRow key={row.label} row={row} />
+            <LinkedDetailRow key={row.label} row={row} />
           ))}
         </dl>
         {coverUrl && (
@@ -202,7 +185,7 @@ function LegacyDetailCard({
   );
 }
 
-function LegacyDetailRow({ row }: { row: LegacyReviewDetailRow }) {
+function LinkedDetailRow({ row }: { row: DetailRowData }) {
   const text = row.values.map((value) => value.label).join(", ");
   const preservesLines = row.values.some((value) => value.label.includes("\n"));
   const isLong = preservesLines || row.values.length > 2 || text.length > 42;

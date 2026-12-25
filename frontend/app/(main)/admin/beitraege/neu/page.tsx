@@ -52,7 +52,7 @@ export default async function NewReviewPage() {
   };
 
   return (
-    <main className="w-full px-4 py-10 sm:px-6 lg:px-8">
+    <div className="w-full px-4 py-10 sm:px-6 lg:px-8">
       <header className="mb-8">
         <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-text-accent">
           Administration
@@ -63,6 +63,6 @@ export default async function NewReviewPage() {
       </header>
 
       <ReviewEditorForm initial={initial} />
-    </main>
+    </div>
   );
 }

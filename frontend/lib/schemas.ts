@@ -1,6 +1,5 @@
 // Centralised validation schemas for API route inputs.
 // Provides consistent error messages and type-safe output objects.
-// TODO: Migrate to `zod` (z.object / z.string / safeParse) once npm registry is available.
 
 export interface ValidationError {
   field: string;
@@ -53,7 +52,7 @@ export function parseComment(body: unknown): ParseResult<CommentInput> {
     });
   }
 
-  if (typeof rezensionId !== "string" || rezensionId.trim().length === 0) {
+  if (typeof rezensionId !== "string" || !/^[a-z0-9]{1,40}$/i.test(rezensionId.trim())) {
     errors.push({ field: "rezensionId", message: "Ungültige Rezensions-ID." });
   }
 

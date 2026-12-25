@@ -14,7 +14,7 @@ export default function AdminAccessState({
   linkLabel,
 }: AdminAccessStateProps) {
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-12 text-center sm:px-6 lg:px-8">
+    <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col justify-center px-4 py-12 text-center sm:px-6 lg:px-8">
       <h1 className="text-2xl font-bold text-text-primary">{title}</h1>
       <p className="mt-3 text-sm leading-6 text-text-muted">{description}</p>
       <Link
@@ -23,6 +23,6 @@ export default function AdminAccessState({
       >
         {linkLabel}
       </Link>
-    </main>
+    </div>
   );
 }
