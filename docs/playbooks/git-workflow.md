@@ -11,7 +11,7 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 
 | Branch | Purpose | Changes arrive via |
 |---|---|---|
-| `main` | released state, releases are created here | PR from `dev`, hotfix in exceptions |
+| `main` | released state, releases are created here (betas on `dev`) | PR from `dev`, hotfix in exceptions |
 | `dev` | integration | PR from work branches |
 | `feat/…`, `fix/…`, `chore/…` | one task, branched off `dev` | |
 
@@ -22,6 +22,7 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 3. Commit and push.
 4. Pull request to `dev`. Everything else runs automatically, see [Auto-merge](#auto-merge).
 5. Release: pull request `dev` → `main`, always with a **merge commit**. A squash would reduce all changes to the PR title.
+6. After the release: pull request `main` → `dev` ([Release](release.md)).
 
 # Auto-merge
 

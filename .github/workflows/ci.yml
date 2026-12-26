@@ -15,8 +15,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # A release runs on main; a new push must not cancel it.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Releases run on main and dev; a new push must not cancel them.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
 
 jobs:
   docs:
@@ -204,11 +204,14 @@ jobs:
           done
           exit $status
 
-  # Only on main and only when all checks are green.
+  # main releases versions, dev releases betas. Only when all checks are green.
   release:
     name: Release (SemVer)
     needs: [docs, frontend, backend, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # "workflow_dispatch" is how the auto-merge starts CI on dev.
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
