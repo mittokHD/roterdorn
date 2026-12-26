@@ -1,38 +1,46 @@
 # AGENTS.md
 
-Anleitung für KI-Agenten in diesem Repository. Claude Code liest sie über `CLAUDE.md`.
+Instructions for AI agents in this repository. Claude Code reads them via `CLAUDE.md`.
 
-## Projekt
+## Project
 
-roterdorn.de, eine Plattform für Rezensionen: `frontend/` (Next.js 16), `backend/` (Strapi 5, PostgreSQL 16), `migration/` (einmaliger WordPress-Import). Oberfläche, Kommentare und Doku sind deutsch.
+roterdorn.de, a review platform: `frontend/` (Next.js 16), `backend/` (Strapi 5, PostgreSQL 16), `migration/` (one-off WordPress import).
 
-## Wissen
+## Language
 
-Vor Änderungen in [docs/index.md](docs/index.md) nachsehen (Open Knowledge Format). Ändert sich Verhalten, im selben Pull Request die passende Datei in `docs/` anpassen und eine Zeile in `docs/log.md` ergänzen.
+- English: documentation, code comments, log messages, test names, commit messages, pull requests and reviews.
+- German: CMS content, legal texts and the admin area.
+- German and English: the website user interface. Put every visible text into `frontend/lib/i18n/`, German first.
+- German domain names (`rezension`, `kommentar`, routes such as `/buch`) stay: they are part of the schema, the API and public URLs.
 
-## Befehle
+## Knowledge
 
-| Wo | Prüfen |
+Check [docs/index.md](docs/index.md) before making changes (Open Knowledge Format). If behavior changes, update the matching file in `docs/` in the same pull request and add a line to `docs/log.md`.
+
+## Commands
+
+| Where | Check |
 |---|---|
 | `frontend/` | `npm run lint && npm run typecheck && npm run test:run && npm run build` |
 | `backend/` | `npm run typecheck` |
-| Wurzel | `node .github/scripts/docs-check.mjs` |
+| Root | `node .github/scripts/docs-check.mjs` |
 
-Abhängigkeiten immer mit `npm ci`. E2E-Tests und Starten: [docs/playbooks/](docs/playbooks/).
+Always install dependencies with `npm ci`. E2E tests and startup: [docs/playbooks/](docs/playbooks/).
 
 ## Git
 
-- `main` enthält Releases, `dev` ist die Integration. Arbeitsbranches (`feat/…`, `fix/…`, `chore/…`) zweigen von `dev` ab, Pull Requests gehen nach `dev`.
-- Nicht direkt auf `main` oder `dev` committen, keine Historie umschreiben.
-- Commit-Nachrichten und PR-Titel nach Conventional Commits, Details in [docs/playbooks/git-workflow.md](docs/playbooks/git-workflow.md).
-- Versionen vergibt die Pipeline. Keine Tags setzen, keine `version`-Felder anpassen.
+- `main` holds releases, `dev` is integration. Work branches (`feat/…`, `fix/…`, `chore/…`) branch off `dev`, pull requests go to `dev`.
+- Do not commit directly to `main` or `dev`, do not rewrite history.
+- A PR into `dev` is merged automatically and without review once CI is green. Open unfinished work as a draft.
+- Commit messages and PR titles follow Conventional Commits, details in [docs/playbooks/git-workflow.md](docs/playbooks/git-workflow.md).
+- The pipeline assigns versions. Do not set tags, do not change `version` fields.
 
-## Regeln
+## Rules
 
-- Keine Secrets, `.env`-Dateien oder Datenbank-Dumps committen. Testdaten liegen erfunden in `migration/fixtures/`.
-- Next.js 16 weicht von älteren Versionen ab: vor dem Schreiben die Anleitungen in `frontend/node_modules/next/dist/docs/` lesen.
-- Strapi liefert höchstens 100 Einträge pro Anfrage: paginieren.
-- CMS-HTML nur über `renderReviewHtml` ausgeben.
-- Listenabfragen ohne Volltext und Kommentare; Kommentare nur mit `isApproved`.
-- Kein `loading.tsx` oberhalb einer Seite, die `notFound()` aufruft.
-- Jede Admin-Route prüft die Berechtigung selbst.
+- Do not commit secrets, `.env` files or database dumps. Test data is invented and lives in `migration/fixtures/`.
+- Next.js 16 differs from older versions: read the guides in `frontend/node_modules/next/dist/docs/` before writing code.
+- Strapi returns at most 100 entries per request: paginate.
+- Output CMS HTML only via `renderReviewHtml`.
+- List queries without full text and comments; comments only with `isApproved`.
+- No `loading.tsx` above a page that calls `notFound()`.
+- Every admin route checks the permission itself.

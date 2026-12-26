@@ -1,10 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import Image from "next/image";
-import { CATEGORY_NAV_ITEMS, EDITORIAL_NAV_ITEMS } from "@/lib/constants";
+import { getCategoryNavItems, getEditorialNavItems } from "@/lib/i18n/nav";
+import { useDictionary, useLocale } from "@/components/i18n/LocaleProvider";
 
 export default function Footer() {
+  const locale = useLocale();
+  const d = useDictionary();
+
   return (
     <footer
       className="mt-auto border-t bg-surface-secondary border-border-subtle"
@@ -25,8 +29,7 @@ export default function Footer() {
             <p
               className="mt-3 text-sm leading-relaxed max-w-xs text-text-muted"
             >
-              Ehrliche Rezensionen zu Büchern, Filmen, Musik und Spielen.
-              Unabhängig und mit Leidenschaft.
+              {d.footer.tagline}
             </p>
           </div>
 
@@ -35,10 +38,10 @@ export default function Footer() {
             <h3
               className="text-sm font-semibold uppercase tracking-wider mb-4 text-text-secondary"
             >
-              Kategorien
+              {d.footer.categories}
             </h3>
             <ul className="space-y-2">
-              {CATEGORY_NAV_ITEMS.map((link) => (
+              {getCategoryNavItems(locale).map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -48,7 +51,7 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
-              {EDITORIAL_NAV_ITEMS.map((link) => (
+              {getEditorialNavItems(locale).map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
@@ -66,7 +69,7 @@ export default function Footer() {
             <h3
               className="text-sm font-semibold uppercase tracking-wider mb-4 text-text-secondary"
             >
-              Mehr
+              {d.footer.more}
             </h3>
             <ul className="space-y-2">
               <li>
@@ -74,7 +77,7 @@ export default function Footer() {
                   href="/suche"
                   className="text-sm transition-colors duration-200 text-text-muted hover:text-text-accent"
                 >
-                  Suche
+                  {d.common.search}
                 </Link>
               </li>
               <li>
@@ -82,7 +85,7 @@ export default function Footer() {
                   href="/ueber-uns"
                   className="text-sm transition-colors duration-200 text-text-muted hover:text-text-accent"
                 >
-                  Über uns
+                  {d.common.about}
                 </Link>
               </li>
               <li>
@@ -90,7 +93,7 @@ export default function Footer() {
                   href="/impressum"
                   className="text-sm transition-colors duration-200 text-text-muted hover:text-text-accent"
                 >
-                  Impressum
+                  {d.footer.imprint}
                 </Link>
               </li>
               <li>
@@ -98,7 +101,7 @@ export default function Footer() {
                   href="/datenschutz"
                   className="text-sm transition-colors duration-200 text-text-muted hover:text-text-accent"
                 >
-                  Datenschutz
+                  {d.footer.privacy}
                 </Link>
               </li>
             </ul>
@@ -110,10 +113,10 @@ export default function Footer() {
           className="mt-10 pt-6 border-t flex flex-col sm:flex-row items-center justify-between gap-4 border-border-subtle"
         >
           <p className="text-xs text-text-muted">
-            © {new Date().getFullYear()} roterdorn. Alle Rechte vorbehalten.
+            © {new Date().getFullYear()} roterdorn. {d.footer.rights}
           </p>
           <p className="text-xs text-text-muted">
-            Gebaut mit ❤️ und viel Kaffee
+            {d.footer.madeWith}
           </p>
         </div>
       </div>

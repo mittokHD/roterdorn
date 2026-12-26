@@ -1,9 +1,13 @@
 name: CI
+# The Auto-merge workflow reads the tested merge commit from this title. Empty outside of PRs.
+run-name: ${{ github.event_name == 'pull_request' && format('tested {0} {1}', github.sha, github.event.pull_request.title) || '' }}
 
 on:
+  # Pull requests check the merge result, pushes only run for the main branches.
   push:
-  # Eigene Branches laufen schon über "push"; hier nur Beiträge aus Forks.
+    branches: [main, dev]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions:
@@ -11,28 +15,28 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Auf main läuft ein Release; den darf kein neuer Push abbrechen.
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  # Releases run on main and dev; a new push must not cancel them.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
 
 jobs:
   docs:
-    name: Doku (OKF-Bundle)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Docs (OKF bundle)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - run: node .github/scripts/docs-check.mjs
 
   frontend:
-    name: Frontend (Lint, Typen, Unit-Tests, Build)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Frontend (lint, types, unit tests, build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
@@ -44,15 +48,15 @@ jobs:
       - run: npm run build
 
   backend:
-    name: Backend (Typen)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: Backend (types)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
@@ -61,8 +65,7 @@ jobs:
       - run: npm run typecheck
 
   e2e:
-    name: E2E (Migration, Strapi, Browser)
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: E2E (migration, Strapi, browser)
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -85,7 +88,7 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -proot" --health-interval 5s --health-retries 30
 
-    # Alle Werte gelten nur für diese Wegwerf-Umgebung und sind keine Geheimnisse.
+    # All values apply only to this throwaway environment and are not secrets.
     env:
       DATABASE_CLIENT: postgres
       DATABASE_HOST: 127.0.0.1
@@ -107,15 +110,14 @@ jobs:
       NEXT_PUBLIC_STRAPI_URL: http://127.0.0.1:1337
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       REVALIDATION_SECRET: ci-only-webhook-secret
-      ADMIN_CROSSPOST_EMAILS: admin@example.com
       E2E_FIXTURE: "1"
       E2E_USER_EMAIL: test@example.com
       E2E_USER_PASSWORD: Ci-only-Passw0rd
       E2E_ADMIN_EMAIL: admin@example.com
 
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm
@@ -130,10 +132,10 @@ jobs:
       - run: npm ci
         working-directory: migration
 
-      - name: Testdaten in MySQL laden
+      - name: Load test data into MySQL
         run: mysql -h 127.0.0.1 -P 3308 -uroot -proot wp_legacy < migration/fixtures/wp-mini.sql
 
-      - name: Strapi bauen und starten
+      - name: Build and start Strapi
         working-directory: backend
         run: |
           mkdir -p public/uploads
@@ -141,52 +143,83 @@ jobs:
           nohup npm run start > ../strapi.log 2>&1 &
           timeout 120 bash -c 'until curl -sf http://127.0.0.1:1337/_health; do sleep 2; done'
 
-      - name: Tokens und Testkonten anlegen
+      - name: Create tokens and test accounts
         run: node .github/scripts/e2e-setup.mjs
 
-      - name: Migration ausführen
+      - name: Run migration
         working-directory: migration
         run: |
           npm start
           npm run import:legacy
-          # Ein zweiter Lauf darf nichts Neues anlegen.
+          # A second run must not create anything new.
           npm run import:legacy | tee second-run.log
-          ! grep -E ": [1-9][0-9]* angelegt" second-run.log
+          ! grep -E ": [1-9][0-9]* created" second-run.log
 
-      - name: Frontend bauen
+      - name: Build frontend
         working-directory: frontend
         run: npm run build
 
-      - name: Browser-Tests
+      - name: Cache Playwright browser
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}
+
+      - name: Browser tests
         working-directory: frontend
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e
 
-      - name: Bericht und Strapi-Log sichern
+      - name: Save report and Strapi log
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: e2e-bericht
+          name: e2e-report
           path: |
             frontend/playwright-report
             frontend/test-results
             strapi.log
           retention-days: 7
 
-  # Nur auf main und erst, wenn alle Prüfungen grün sind.
+  # Only critical findings fail: Strapi ships known "high" findings we cannot fix ourselves.
+  # Not required for the release, so a new advisory does not block a hotfix.
+  audit:
+    name: Audit (dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: npm audit
+        run: |
+          status=0
+          for dir in frontend backend migration; do
+            echo "::group::$dir"
+            (cd "$dir" && npm audit --omit=dev --audit-level=critical) || status=1
+            echo "::endgroup::"
+          done
+          exit $status
+
+  # main releases versions, dev releases betas. Only when all checks are green.
   release:
     name: Release (SemVer)
     needs: [docs, frontend, backend, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # "workflow_dispatch" is how the auto-merge starts CI on dev.
+    if: >-
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           cache: npm

@@ -2,6 +2,8 @@ interface StaticContentPageProps {
   title: string;
   intro: string;
   contentHtml: string;
+  /** Shown above the content, e.g. that the text is only available in German. */
+  notice?: string;
 }
 
 const SOCIAL_LABELS: Record<string, string> = {
@@ -21,7 +23,7 @@ function enhanceSocialLinks(html: string) {
   ), html);
 }
 
-export default function StaticContentPage({ title, intro, contentHtml }: StaticContentPageProps) {
+export default function StaticContentPage({ title, intro, contentHtml, notice }: StaticContentPageProps) {
   const enhancedContentHtml = enhanceSocialLinks(contentHtml);
 
   return (
@@ -34,7 +36,10 @@ export default function StaticContentPage({ title, intro, contentHtml }: StaticC
         <p className="mt-4 max-w-2xl text-base leading-7 text-text-secondary">{intro}</p>
       </header>
 
+      {notice && <p className="mb-4 text-sm text-text-muted">{notice}</p>}
+
       <article
+        lang="de"
         className="prose-custom static-page-content glass-card p-6 sm:p-8"
         dangerouslySetInnerHTML={{ __html: enhancedContentHtml }}
       />

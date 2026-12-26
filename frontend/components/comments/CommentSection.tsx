@@ -1,20 +1,25 @@
 import type { Kommentar } from "@/lib/types";
 import { formatDateShort } from "@/lib/utils";
 import CommentGate from "./CommentGate";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 interface CommentSectionProps {
   rezensionId: string;
   kommentare: Kommentar[];
+  locale: Locale;
 }
 
 export default function CommentSection({
   rezensionId,
   kommentare,
+  locale,
 }: CommentSectionProps) {
+  const d = getDictionary(locale).comments;
+
   return (
     <section id="kommentare">
       <h2 className="text-2xl font-bold mb-8 text-text-primary">
-        Kommentare
+        {d.heading}
         {kommentare.length > 0 && (
           <span className="ml-2 text-base font-normal text-text-muted">
             ({kommentare.length})
@@ -45,7 +50,7 @@ export default function CommentSection({
                   className="text-xs text-text-muted"
                   dateTime={kommentar.createdAt}
                 >
-                  {formatDateShort(kommentar.createdAt)}
+                  {formatDateShort(kommentar.createdAt, locale)}
                 </time>
               </div>
               <p className="text-sm leading-relaxed text-text-secondary">
@@ -59,7 +64,7 @@ export default function CommentSection({
           className="rounded-xl p-8 text-center mb-10 bg-surface-tertiary border border-border-subtle text-text-muted"
         >
           <p className="text-sm">
-            Noch keine Kommentare. Sei der Erste!
+            {d.none}
           </p>
         </div>
       )}

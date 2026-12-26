@@ -1,19 +1,19 @@
 ---
 type: Playbook
-title: "Legacy-Import"
-description: "Inhalte aus dem WordPress-Dump nach Strapi übertragen"
+title: "Legacy import"
+description: "Transfer content from the WordPress dump to Strapi"
 resource: "../../migration"
 tags: [migration]
 generated: { by: claude-code/2.1.358, at: 2026-12-25T21:50:00Z }
 ---
 
-# Voraussetzungen
+# Prerequisites
 
-- Strapi läuft, `STRAPI_WRITE_TOKEN` steht in `.env`.
-- `dorn_db.sql` liegt im Projektverzeichnis. Die Datei enthält personenbezogene Daten und wird nicht versioniert.
-- Node 22 auf dem Rechner.
+- Strapi is running, `STRAPI_WRITE_TOKEN` is set in `.env`.
+- `dorn_db.sql` is in the project directory. The file contains personal data and is not versioned.
+- Node 22 on the machine.
 
-# Schritte
+# Steps
 
 ```bash
 docker compose --profile migration up -d mysql-legacy
@@ -23,8 +23,8 @@ docker compose --profile migration up -d mysql-legacy
 cd migration && npm ci && npm start && npm run import:legacy
 ```
 
-Danach den Cache verwerfen: [Revalidierung](../api/revalidate.md).
+Then discard the cache: [Revalidation](../api/revalidate.md).
 
-# Wiederholen
+# Repeating
 
-`import:legacy` überschreibt keine vorhandenen Werte. Einzige Ausnahme: unveränderte Markdown-Texte aus früheren Läufen von `migrate.js` werden durch HTML ersetzt. Geänderte Rezensionen werden dabei neu veröffentlicht, offene Entwurfsänderungen also vorher klären.
+`import:legacy` does not overwrite existing values. The only exception: unchanged Markdown texts from earlier runs of `migrate.js` are replaced with HTML. Changed reviews are republished in the process, so resolve open draft changes first.

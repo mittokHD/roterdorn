@@ -1,6 +1,8 @@
 // Centralised validation schemas for API route inputs.
 // Provides consistent error messages and type-safe output objects.
 
+import { DEFAULT_LOCALE, getDictionary, type Locale } from "./i18n";
+
 export interface ValidationError {
   field: string;
   message: string;
@@ -32,9 +34,10 @@ export interface CommentInput {
   website: string; // honeypot — must be empty string
 }
 
-export function parseComment(body: unknown): ParseResult<CommentInput> {
+export function parseComment(body: unknown, locale: Locale = DEFAULT_LOCALE): ParseResult<CommentInput> {
+  const messages = getDictionary(locale).api;
   if (!body || typeof body !== "object") {
-    return fail([{ field: "body", message: "Ungültige Anfrage." }]);
+    return fail([{ field: "body", message: messages.invalidRequest }]);
   }
 
   const { text, rezensionId, website } = body as Record<string, unknown>;
@@ -43,17 +46,17 @@ export function parseComment(body: unknown): ParseResult<CommentInput> {
   if (typeof text !== "string" || text.trim().length < 3) {
     errors.push({
       field: "text",
-      message: "Kommentar muss mindestens 3 Zeichen lang sein.",
+      message: messages.commentTooShort,
     });
   } else if (text.trim().length > 1000) {
     errors.push({
       field: "text",
-      message: "Kommentar darf maximal 1000 Zeichen lang sein.",
+      message: messages.commentTooLong,
     });
   }
 
   if (typeof rezensionId !== "string" || !/^[a-z0-9]{1,40}$/i.test(rezensionId.trim())) {
-    errors.push({ field: "rezensionId", message: "Ungültige Rezensions-ID." });
+    errors.push({ field: "rezensionId", message: messages.invalidReviewId });
   }
 
   if (errors.length > 0) return fail(errors);
@@ -76,20 +79,21 @@ export interface LoginInput {
   password: string;
 }
 
-export function parseLogin(body: unknown): ParseResult<LoginInput> {
+export function parseLogin(body: unknown, locale: Locale = DEFAULT_LOCALE): ParseResult<LoginInput> {
+  const messages = getDictionary(locale).api;
   if (!body || typeof body !== "object") {
-    return fail([{ field: "body", message: "Ungültige Anfrage." }]);
+    return fail([{ field: "body", message: messages.invalidRequest }]);
   }
 
   const { identifier, password } = body as Record<string, unknown>;
   const errors: ValidationError[] = [];
 
   if (typeof identifier !== "string" || identifier.trim().length === 0) {
-    errors.push({ field: "identifier", message: "E-Mail oder Benutzername fehlt." });
+    errors.push({ field: "identifier", message: messages.identifierMissing });
   }
 
   if (typeof password !== "string" || password.length < 6) {
-    errors.push({ field: "password", message: "Passwort muss mindestens 6 Zeichen lang sein." });
+    errors.push({ field: "password", message: messages.passwordTooShort });
   }
 
   if (errors.length > 0) return fail(errors);
@@ -112,27 +116,28 @@ export interface RegisterInput {
   password: string;
 }
 
-export function parseRegister(body: unknown): ParseResult<RegisterInput> {
+export function parseRegister(body: unknown, locale: Locale = DEFAULT_LOCALE): ParseResult<RegisterInput> {
+  const messages = getDictionary(locale).api;
   if (!body || typeof body !== "object") {
-    return fail([{ field: "body", message: "Ungültige Anfrage." }]);
+    return fail([{ field: "body", message: messages.invalidRequest }]);
   }
 
   const { username, email, password } = body as Record<string, unknown>;
   const errors: ValidationError[] = [];
 
   if (typeof username !== "string" || username.trim().length < 3) {
-    errors.push({ field: "username", message: "Benutzername muss mindestens 3 Zeichen lang sein." });
+    errors.push({ field: "username", message: messages.usernameTooShort });
   } else if (username.trim().length > 30) {
-    errors.push({ field: "username", message: "Benutzername darf maximal 30 Zeichen lang sein." });
+    errors.push({ field: "username", message: messages.usernameTooLong });
   }
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (typeof email !== "string" || !emailRegex.test(email)) {
-    errors.push({ field: "email", message: "Ungültige E-Mail-Adresse." });
+    errors.push({ field: "email", message: messages.invalidEmail });
   }
 
   if (typeof password !== "string" || password.length < 6) {
-    errors.push({ field: "password", message: "Passwort muss mindestens 6 Zeichen lang sein." });
+    errors.push({ field: "password", message: messages.passwordTooShort });
   }
 
   if (errors.length > 0) return fail(errors);

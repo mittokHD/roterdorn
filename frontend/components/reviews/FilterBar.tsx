@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { useRouter, usePathname } from "next/navigation";
+import { localizeHref, stripLocale } from "@/lib/i18n";
+import { useDictionary, useLocale } from "@/components/i18n/LocaleProvider";
 
 const SORT_OPTIONS = [
-  { value: "publishedAt:desc", label: "Neueste" },
-  { value: "publishedAt:asc", label: "Älteste" },
-];
+  { value: "publishedAt:desc", label: "newest" },
+  { value: "publishedAt:asc", label: "oldest" },
+] as const;
 
 /** Shared button styling for active/inactive filter chip states. */
 const chipClass = (isActive: boolean) =>
@@ -27,19 +29,21 @@ interface FilterBarProps {
 export default function FilterBar({
   genres,
   genreLinks,
-  genreLabel = "Genre",
+  genreLabel,
   currentSort,
   currentGenre,
 }: FilterBarProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
+  const locale = useLocale();
+  const d = useDictionary();
 
   const push = (sort: string, genre: string) => {
     const params = new URLSearchParams();
     if (sort && sort !== "publishedAt:desc") params.set("sort", sort);
     if (genre) params.set("genre", genre);
     const qs = params.toString();
-    router.push(qs ? `${pathname}?${qs}` : pathname);
+    router.push(localizeHref(qs ? `${pathname}?${qs}` : pathname, locale));
   };
 
   const activeSort = currentSort || "publishedAt:desc";
@@ -48,14 +52,14 @@ export default function FilterBar({
     <div className="flex flex-col gap-4 mb-8">
       {/* Sort row */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-text-muted uppercase tracking-wide mr-1">Sortierung</span>
+        <span className="text-xs font-medium text-text-muted uppercase tracking-wide mr-1">{d.category.sorting}</span>
         {SORT_OPTIONS.map((opt) => (
           <button
             key={opt.value}
             onClick={() => push(opt.value, currentGenre)}
             className={chipClass(activeSort === opt.value)}
           >
-            {opt.label}
+            {d.category[opt.label]}
           </button>
         ))}
       </div>
@@ -63,11 +67,11 @@ export default function FilterBar({
       {/* Genre row */}
       {genres.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-text-muted uppercase tracking-wide mr-1">{genreLabel}</span>
+          <span className="text-xs font-medium text-text-muted uppercase tracking-wide mr-1">{genreLabel ?? d.category.genreLabel}</span>
           {genreLinks ? (
             <>
               <Link href={pathname} className={chipClass(!currentGenre)}>
-                Alle
+                {d.common.all}
               </Link>
               {genreLinks.map((link) => (
                 <Link key={link.href} href={link.href} className={chipClass(false)}>
@@ -81,7 +85,7 @@ export default function FilterBar({
                 onClick={() => push(activeSort, "")}
                 className={chipClass(!currentGenre)}
               >
-                Alle
+                {d.common.all}
               </button>
               {genres.map((g) => (
                 <button
@@ -89,7 +93,7 @@ export default function FilterBar({
                   onClick={() => push(activeSort, currentGenre === g ? "" : g)}
                   className={chipClass(currentGenre === g)}
                 >
-                  {g}
+                  {d.subcategories[g] ?? g}
                 </button>
               ))}
             </>

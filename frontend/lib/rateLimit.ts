@@ -54,8 +54,8 @@ export function checkRateLimit(
 }
 
 /**
- * Client-Adresse für das Rate Limiting. Der letzte Eintrag von X-Forwarded-For
- * stammt vom Reverse Proxy; davor stehende Werte kann der Client frei wählen.
+ * Client address for rate limiting. The last entry of X-Forwarded-For comes
+ * from the reverse proxy; the client can choose the values before it freely.
  */
 export function getClientIp(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();

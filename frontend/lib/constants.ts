@@ -143,7 +143,7 @@ export const EDITORIAL_NAV_ITEMS: NavItem[] = Object.entries(EDITORIAL_SECTIONS)
   ([slug, { label, icon }]) => ({ href: `/${slug}`, label, icon, subcategories: [] }),
 );
 
-/** URL-Segmente der Begriffsseiten, z. B. /label/[slug]. */
+/** URL segments of the term pages, e.g. /label/[slug]. */
 export const TAXONOMIES = new Set([
   "buchautor", "buchgenre", "buchkategorie", "buchsprecher", "buchverlag", "darsteller",
   "filmgenre", "filmkategorie", "filmstudio", "herausgeber", "label", "musiker",

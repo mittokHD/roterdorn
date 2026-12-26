@@ -1,2 +1,2 @@
-# Git-Hooks laufen mit sh und brauchen LF, auch unter Windows.
+# Git hooks run with sh and need LF, also on Windows.
 .githooks/* text eol=lf

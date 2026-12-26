@@ -1,7 +1,7 @@
 # Playbooks
 
-* [Lokale Entwicklung](lokale-entwicklung.md) - Projekt mit Docker starten und nach Änderungen aktualisieren
-* [Legacy-Import](legacy-import.md) - Inhalte aus dem WordPress-Dump nach Strapi übertragen
-* [Tests und CI](tests-und-ci.md) - Was die Pipeline prüft und wie man die Tests lokal ausführt
-* [Git-Workflow](git-workflow.md) - Branches, Pull Requests und Conventional Commits
-* [Release](release.md) - Automatische SemVer-Releases beim Merge nach main
+* [Local development](local-development.md) - Start the project with Docker and update it after changes
+* [Legacy import](legacy-import.md) - Transfer content from the WordPress dump to Strapi
+* [Tests and CI](tests-and-ci.md) - What the pipeline checks and how to run the tests locally
+* [Git workflow](git-workflow.md) - Branches, pull requests and Conventional Commits
+* [Release](release.md) - Automatic SemVer releases on merge to main
