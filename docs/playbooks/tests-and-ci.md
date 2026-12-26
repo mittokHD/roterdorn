@@ -18,7 +18,7 @@ generated: { by: claude-code/2.1.358, at: 2026-12-25T22:30:00Z }
 | [Auto-merge](git-workflow.md#auto-merge) | merges green PRs | PR into `dev`, no drafts |
 | Audit | critical findings in production dependencies | PR, push to `main`/`dev` |
 | CodeQL (`codeql.yml`) | security analysis of code and workflows | PR, push to `main`/`dev`, weekly |
-| [Release](release.md) | creates tag and GitHub release | push to `main` when everything is green |
+| [Release](release.md) | creates tag and GitHub release | push to `main` or `dev` (beta) when everything is green |
 | Conventional Commits (`commits.yml`) | PR title and commits | pull requests |
 
 Pull requests are checked as merged with the target branch. A branch without a PR does not run through CI. The scripts are in `.github/scripts/`.

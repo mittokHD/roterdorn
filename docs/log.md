@@ -3,6 +3,7 @@
 ## 2026-12-26
 
 * **Update**: [Security](architecture/security.md): only the Strapi role `Admin` grants access to `/admin`, `ADMIN_CROSSPOST_EMAILS` is gone; added Content Security Policy and HSTS, stricter checks for links and uploads. Docker Compose ports only listen on `127.0.0.1`.
+* **Update**: [Release](playbooks/release.md): beta releases on `dev`; `main` has to be merged back into `dev` after every release.
 
 ## 2026-12-25
 
