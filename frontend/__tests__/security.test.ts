@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { renderReviewHtml } from "@/lib/review-html";
 import { buildReviewJsonLd } from "@/lib/utils";
+import { isAdminUser } from "@/lib/admin-auth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 describe("sanitizeHtml", () => {
@@ -53,6 +54,15 @@ describe("buildReviewJsonLd", () => {
     });
     expect(json).not.toContain("<");
     expect(JSON.parse(json).itemReviewed.name).toContain("</script>");
+  });
+});
+
+describe("isAdminUser", () => {
+  it("accepts only the role with the type admin", () => {
+    expect(isAdminUser({ role: { id: 1, name: "Admin", type: "admin" } })).toBe(true);
+    expect(isAdminUser({ role: { id: 2, name: "Admin", type: "authenticated" } })).toBe(false);
+    expect(isAdminUser({ role: { id: 3, name: "x", type: "no_admin" } })).toBe(false);
+    expect(isAdminUser({ role: null })).toBe(false);
   });
 });
 

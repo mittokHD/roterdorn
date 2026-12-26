@@ -13,7 +13,7 @@ Strapi 5. Controllers, services and routes under `src/api/` are Strapi defaults.
 
 | File | Effect |
 |---|---|
-| `src/middlewares/reserved-emails.ts` | Blocks public registration for addresses in `ADMIN_CROSSPOST_EMAILS` |
+| `src/index.ts` | Creates the role `Admin` for the [editorial team](security.md#who-is-an-admin) on startup |
 | `src/api/kommentar/content-types/kommentar/lifecycles.ts` | Emails the author as soon as a comment is approved |
 
 # Access

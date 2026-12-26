@@ -289,7 +289,7 @@ export default function ReviewEditorForm({ initial }: ReviewEditorFormProps) {
             <input
               name="cover"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
               className="block w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-surface-tertiary file:px-3 file:py-2 file:text-sm file:font-semibold file:text-text-primary"
             />
           </div>
@@ -324,7 +324,7 @@ export default function ReviewEditorForm({ initial }: ReviewEditorFormProps) {
             <input
               name="crosspostImage"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
               className="block w-full text-sm text-text-secondary file:mr-3 file:rounded-lg file:border-0 file:bg-surface-tertiary file:px-3 file:py-2 file:text-sm file:font-semibold file:text-text-primary"
             />
           </label>

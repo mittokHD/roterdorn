@@ -13,6 +13,8 @@ const ADMIN_REVIEW_POPULATE = [
   "populate[details]=true",
 ].join("&");
 
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"];
+
 export interface AdminReviewSummary {
   id: number;
   documentId: string;
@@ -88,15 +90,18 @@ export async function saveAdminRezension(formData: FormData, documentId?: string
   const slug = slugify(getString(formData, "slug") || title);
   const publish = getString(formData, "publish") === "true";
 
+  // Check everything first: the following steps already create entries in Strapi.
   validateReviewInput({ title, type, content, slug });
+  assertImage(formData.get("cover"));
+  assertImage(formData.get("crosspostImage"));
+  const existing = documentId ? await getAdminRezension(documentId) : null;
+  const extraDetails = buildExtraDetailRows(type, formData, existing?.extraDetails || []);
 
   const genreIds = await getOrCreateGenreIds(splitList(getString(formData, "genres")));
   const autorId = await getOrCreateAutorId(getString(formData, "autor"));
   const coverId = await uploadCoverIfPresent(formData.get("cover"));
   const crosspostImageId = await uploadCoverIfPresent(formData.get("crosspostImage"));
   const details = buildDetailsPayload(type, formData);
-  const existing = documentId ? await getAdminRezension(documentId) : null;
-  const extraDetails = buildExtraDetailRows(type, formData, existing?.extraDetails || []);
   const affiliateLinks = parseAffiliateLinks(getString(formData, "affiliateLinks"));
   const rating = parseOptionalNumber(getString(formData, "rating"));
 
@@ -256,6 +261,13 @@ async function getOrCreateAutorId(name: string) {
   return created.data.id;
 }
 
+/** The type comes from the browser; Strapi also checks the content (backend/config/plugins.ts). */
+function assertImage(value: FormDataEntryValue | null) {
+  if (value instanceof File && value.size > 0 && !IMAGE_TYPES.includes(value.type)) {
+    throw new Error("Bilder müssen im Format JPEG, PNG, WebP, GIF oder AVIF sein.");
+  }
+}
+
 async function uploadCoverIfPresent(value: FormDataEntryValue | null) {
   if (!(value instanceof File) || value.size === 0) return null;
 
@@ -359,6 +371,7 @@ function buildExtraDetailRows(type: RezensionType, formData: FormData, existing:
     if (!value) continue;
 
     if (field.input === "url") {
+      if (!isHttpUrl(value)) throw new Error(`${field.label}: Bitte eine Adresse mit http:// oder https:// angeben.`);
       rows.push({ label: field.label, values: [{ label: value, href: value }] });
       continue;
     }

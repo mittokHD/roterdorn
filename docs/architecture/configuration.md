@@ -20,7 +20,6 @@ All variables are in `.env` in the project directory; the template is `.env.exam
 | `STRAPI_API_TOKEN` | Frontend | Read-only API token |
 | `STRAPI_WRITE_TOKEN` | Frontend, migration | Write API token |
 | `REVALIDATION_SECRET` | Frontend | Webhook secret |
-| `ADMIN_CROSSPOST_EMAILS` | Frontend, Strapi | Addresses of the editorial team |
 | `FACEBOOK_*`, `INSTAGRAM_*` | Frontend | Crossposting, optional |
 | `MYSQL_*` | Migration | WordPress database |
 | `PEXELS_API_KEY`, `MIGRATION_GENERATE_IMAGES` | Migration | Replacement cover images, optional |

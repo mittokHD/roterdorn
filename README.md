@@ -92,7 +92,7 @@ After the first start, in the admin panel:
    - URL: `http://nextjs:3000/api/revalidate`
    - Header: `x-webhook-secret: <REVALIDATION_SECRET from .env>`
    - Events: all entry events (including update, for comment approval)
-5. Admin account for the website: **Content Manager → User** → create an account with an address from `ADMIN_CROSSPOST_EMAILS` (role `Authenticated`). Public registration rejects these addresses.
+5. Admin account for the website: **Content Manager → User** → create an account with the role `Admin`. Strapi creates this role on startup.
 
 ### 5. Import legacy data (once)
 
@@ -235,7 +235,8 @@ curl -X POST http://localhost:3000/api/revalidate -H "x-webhook-secret: <REVALID
 | Rate limit | Comments 5/min, login 10/min (per IP and per account), registration 3/min |
 | Input | `lib/schemas.ts` |
 | XSS | Allowlist sanitizer (`sanitize-html`) for CMS HTML |
-| Admin | Addresses from `ADMIN_CROSSPOST_EMAILS`, blocked for self-registration |
+| Admin | Strapi role `Admin`, only assignable in the Strapi admin |
+| Headers | Content Security Policy, HSTS |
 | Spam | Honeypot in the comment form, approval by the editorial team |
 
 ---
