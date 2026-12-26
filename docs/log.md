@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-26
+
+* **Update**: [Security](architecture/security.md): only the Strapi role `Admin` grants access to `/admin`, `ADMIN_CROSSPOST_EMAILS` is gone; added Content Security Policy and HSTS, stricter checks for links and uploads. Docker Compose ports only listen on `127.0.0.1`.
+
 ## 2026-12-25
 
 * **Update**: [Git workflow](playbooks/git-workflow.md) and [Tests and CI](playbooks/tests-and-ci.md): auto-merge moved to its own workflow, added dependency audit, CodeQL and Dependabot, actions pinned to commit SHAs.

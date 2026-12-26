@@ -39,13 +39,10 @@ export async function getCurrentUserForAdmin(): Promise<AdminAuthUser | null> {
   };
 }
 
-export function isAdminUser(user: { email?: string; role?: StrapiRole | null }) {
-  const adminEmails = (process.env.ADMIN_CROSSPOST_EMAILS || "")
-    .split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean);
-  const roleName = `${user.role?.name || ""} ${user.role?.type || ""}`.toLowerCase();
-  const email = String(user.email || "").toLowerCase();
-
-  return adminEmails.includes(email) || roleName.includes("admin");
+/**
+ * Only the role counts: it can only be assigned in the Strapi admin. Email addresses
+ * are not verified on registration and must never grant access.
+ */
+export function isAdminUser(user: { role?: StrapiRole | null }) {
+  return user.role?.type === "admin";
 }

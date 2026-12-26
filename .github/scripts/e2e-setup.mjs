@@ -50,7 +50,7 @@ await post("/api/auth/local/register", {
   password: E2E_USER_PASSWORD,
 });
 
-// The editorial address is blocked for registration, so create it directly.
+// Strapi creates the role "admin" on startup; only the API or the Strapi admin can assign it.
 const { roles } = await request("/api/users-permissions/roles", {}, writeToken);
 await post(
   "/api/users",
@@ -58,7 +58,7 @@ await post(
     username: "redaktion",
     email: E2E_ADMIN_EMAIL,
     password: E2E_USER_PASSWORD,
-    role: roles.find((role) => role.type === "authenticated").id,
+    role: roles.find((role) => role.type === "admin").id,
     confirmed: true,
   },
   writeToken,

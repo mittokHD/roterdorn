@@ -20,6 +20,8 @@ docker compose up --build
 | Website | http://localhost:3000 |
 | Strapi admin | http://localhost:1337/admin |
 
+Both ports are only reachable from the own computer (`127.0.0.1` in `docker-compose.yml`).
+
 # After changed dependencies
 
 ```bash

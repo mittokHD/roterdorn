@@ -24,7 +24,7 @@ services:
     container_name: roterdorn-strapi
     restart: unless-stopped
     ports:
-      - '1337:1337'
+      - '127.0.0.1:1337:1337'
     environment:
       DATABASE_CLIENT: ${DATABASE_CLIENT}
       DATABASE_HOST: ${DATABASE_HOST}
@@ -40,8 +40,6 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       TRANSFER_TOKEN_SALT: ${TRANSFER_TOKEN_SALT}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
-      # Diese Adressen kann sich niemand selbst registrieren.
-      ADMIN_CROSSPOST_EMAILS: ${ADMIN_CROSSPOST_EMAILS:-}
       NODE_ENV: development
     volumes:
       - ./backend/config:/opt/app/config
@@ -62,7 +60,7 @@ services:
     container_name: roterdorn-nextjs
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     environment:
       STRAPI_INTERNAL_URL: ${STRAPI_INTERNAL_URL}
       NEXT_PUBLIC_STRAPI_URL: ${NEXT_PUBLIC_STRAPI_URL}
@@ -70,7 +68,6 @@ services:
       STRAPI_WRITE_TOKEN: ${STRAPI_WRITE_TOKEN}
       REVALIDATION_SECRET: ${REVALIDATION_SECRET}
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
-      ADMIN_CROSSPOST_EMAILS: ${ADMIN_CROSSPOST_EMAILS:-}
       FACEBOOK_PAGE_ID: ${FACEBOOK_PAGE_ID:-}
       FACEBOOK_PAGE_ACCESS_TOKEN: ${FACEBOOK_PAGE_ACCESS_TOKEN:-}
       INSTAGRAM_BUSINESS_ACCOUNT_ID: ${INSTAGRAM_BUSINESS_ACCOUNT_ID:-}

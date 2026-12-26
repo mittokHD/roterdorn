@@ -15,7 +15,7 @@ All routes require an admin session ([who is an admin](../architecture/security.
 
 # POST /api/admin/rezensionen and PUT /api/admin/rezensionen/<documentId>
 
-`multipart/form-data` with `title`, `slug`, `type`, `content`, `publish` (`true` or `false`), `genres` (comma list), `autor`, `rating`, `cover` (file), `affiliateLinks` (one `Label | URL` per line) and the fields of the type.
+`multipart/form-data` with `title`, `slug`, `type`, `content`, `publish` (`true` or `false`), `genres` (comma list), `autor`, `rating`, `cover` (image, not SVG), `affiliateLinks` (one `Label | URL` per line) and the fields of the type.
 
 Response `{ success, documentId, editUrl, publicUrl, crosspostItem }`; errors 400.
 

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ADMIN_SESSION_FILE, useOwnClientIp } from "./helpers";
+import { ADMIN_SESSION_FILE, SESSION_FILE, useOwnClientIp } from "./helpers";
 
 // Checks migration and editorial features against migration/fixtures/wp-mini.sql (pipeline).
 test.skip(!process.env.E2E_FIXTURE, "Needs the test data from migration/fixtures.");
@@ -42,17 +42,44 @@ test.describe("Editorial", () => {
     expect(response.status()).toBe(401);
   });
 
-  test("editorial address cannot be registered", async ({ request }) => {
-    const response = await request.post("/api/auth/register", {
-      data: { username: "fremd", email: process.env.E2E_ADMIN_EMAIL, password: "geheim123" },
-    });
-    expect(response.status()).toBe(400);
+  test("pages send a Content Security Policy", async ({ request }) => {
+    const policy = (await request.get("/")).headers()["content-security-policy"];
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("frame-src https://www.youtube-nocookie.com");
   });
+});
 
+test.describe("Account without the admin role", () => {
+  test.use({ storageState: SESSION_FILE });
+
+  test("admin API is forbidden", async ({ request }) => {
+    const response = await request.post("/api/admin/rezensionen", { multipart: { title: "x" } });
+    expect(response.status()).toBe(403);
+  });
 });
 
 test.describe("Editorial logged in", () => {
   test.use({ storageState: ADMIN_SESSION_FILE });
+
+  const review = { title: "Abgelehnt", type: "Film", content: "<p>Wird nicht gespeichert.</p>" };
+
+  test("links with other schemes are rejected", async ({ request }) => {
+    const response = await request.post("/api/admin/rezensionen", {
+      multipart: { ...review, trailerUrl: "javascript:alert(1)" },
+    });
+    expect(response.status()).toBe(400);
+    expect((await response.json()).error).toContain("http://");
+  });
+
+  test("SVG files are rejected, also with a false type", async ({ request }) => {
+    const buffer = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    for (const mimeType of ["image/svg+xml", "image/png"]) {
+      const response = await request.post("/api/admin/rezensionen", {
+        multipart: { ...review, cover: { name: "cover.svg", mimeType, buffer } },
+      });
+      expect(response.status()).toBe(400);
+    }
+  });
 
   test("a new post can be created and published", async ({ page }) => {
     const title = `Pipeline Beitrag ${Date.now()}`;
