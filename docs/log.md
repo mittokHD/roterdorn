@@ -1,5 +1,9 @@
 # Change log
 
+## 2026-12-26
+
+* **Update**: [Release](playbooks/release.md): beta releases on `dev`; `main` has to be merged back into `dev` after every release.
+
 ## 2026-12-25
 
 * **Update**: [Git workflow](playbooks/git-workflow.md) and [Tests and CI](playbooks/tests-and-ci.md): auto-merge moved to its own workflow, added dependency audit, CodeQL and Dependabot, actions pinned to commit SHAs.
